@@ -140,7 +140,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
 <label class="chk"><input type="checkbox" id="vOwner" data-bind="visit.owner">Le signataire est propriétaire (sinon, accord écrit du propriétaire en photo)</label>
 <div><label for="vRem">Remarques pour la pose</label><textarea id="vRem" data-bind="visit.rem"></textarea></div>
 <label>Signature du mandat par le client (DP, Consuel, EDF)</label><canvas id="sigM" class="cv" width="900" height="300" style="background:#fff;cursor:crosshair;max-height:180px"></canvas>
-<div class="btns"><button type="button" class="btn sm" id="sigMClr">Effacer</button><button type="button" class="btn pri big-btn" id="vClose">Clôturer la visite</button></div>
+<div class="btns"><button type="button" class="btn sm" id="sigMClr">Effacer</button><button type="button" class="btn" id="vMonB">Prévenir les monteurs</button><button type="button" class="btn pri big-btn" id="vClose">Clôturer la visite</button></div>
 <div id="vSt" class="info"></div>
 </div>
 <div class="sheetsBar"><h2 style="font-size:22px;color:var(--navy);margin-right:auto">Le bon à imprimer</h2>
@@ -908,7 +908,7 @@ $("sigOk").onclick=async()=>{const miss=[];if(!D.client.nom)miss.push("le nom du
  const d=new Date();if(!D.bc.num)D.bc.num="BC-"+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0");
  D.bc.sigT=d.toISOString();D.bc.hash=await sha(bcContent());
  try{if(window.SUNTECH_crmSale)D.crmId=window.SUNTECH_crmSale({crmId:D.crmId,nom:[D.client.pre,D.client.nom].join(" ").trim(),tel:D.client.tel,mail:D.client.mail,adr:D.site.addr||D.client.adr,com:D.parcel?.commune||D.site.commune,kit:(D.bc.lines[0]?.d||"").split(":")[0],mt:totals().tot})}catch(e){}
- save();sigState();buildBC()};
+ save();sigState();buildBC();if(D.crmId&&window.SUNTECH_alertMon)setTimeout(()=>window.SUNTECH_alertMon(D.crmId),400)};
 function sigState(){setTimeout(renderVisit,0);const t=D.bc.sigT;$("sigSt").className=t?"okb":"info";$("sigSt").innerHTML=t?`<b>Commande ${esc(D.bc.num)} validée</b> le ${new Date(t).toLocaleString("fr-FR")}. Fin du délai de rétractation : ${addD(t.slice(0,10),14)}. Toute modification annule la validation.`:"Faites signer le client et le commercial, puis « Valider la commande ». La date et l'heure sont enregistrées."}
 function buildBC(){bcInit();const t=totals(),c=D.client,i=D.inst,b=D.bc,v=x=>x?esc(x):'<span style="color:#b00">à compléter</span>',signed=!!b.sigT,dt=signed?new Date(b.sigT):new Date();
  const head=`<table><tr><th>Vendeur</th><td><b>${esc(i.rs)}</b>, ${esc(i.adr)}<br>SIRET ${v(i.sir)} – ${v(i.rcs)}<br>${esc(i.tel)} ${esc(i.mail)}${i.qual?"<br>Qualification : "+esc(i.qual):""}<br>Assurance décennale : ${v(i.assur)}, police ${v(i.police)}</td></tr><tr><th>Client</th><td><b>${v([c.pre,c.nom].join(" ").trim())}</b><br>${v(c.adr)}<br>${esc(c.tel)} ${esc(c.mail)}</td></tr><tr><th>Lieu des travaux</th><td>${v(D.site.addr||c.adr)}</td></tr><tr><th>Votre conseiller</th><td><b>${v(D.agent.nom)}</b>${D.agent.num?` – agent n° ${esc(D.agent.num)}`:""}<br>${v(D.agent.tel)}${D.agent.mail?" – "+esc(D.agent.mail):""}</td></tr></table>`;
@@ -941,7 +941,8 @@ function visitItems(){const M=model(),v=D.visit,e=D.elec,c=D.client;return[
  ["Emplacement onduleur/batterie et distance au tableau",!!(v.loc&&+v.dist>0),"commande","vLoc"],
  ["État de la toiture et accès au toit",!!(v.roof&&v.acc),"commande","vRoof"],
  ["Propriété et copropriété vérifiées",!!(v.copro&&v.owner)||!!v.docs.autre,"commande","vCopro"],
- ["Mandat signé par le client",!!v.sigM,"commande","sigM"]]}
+ ["Mandat signé par le client",!!v.sigM,"commande","sigM"],
+ ["Monteurs prévenus (nouvelle vente à planifier)",!!(D.crmId&&window.SUNTECH_monAlerted&&window.SUNTECH_monAlerted(D.crmId)),"commande","vMonB"]]}
 function renderVisit(){const it=visitItems(),miss=it.filter(x=>!x[1]);
  $("vList").innerHTML=it.map((x,i)=>`<button type="button" class="vi ${x[1]?"ok":"no"}" data-vi="${i}"><b>${x[1]?"✓":"!"}</b><span>${esc(x[0])}${x[1]?"":`<small>À faire : touchez pour y aller</small>`}</span></button>`).join("");
  $("vDocs").innerHTML=DOCS.map(([k,l,req])=>`<div class="doc ${req&&!D.visit.docs[k]?"no":""}" id="doc_${k}"><label>${esc(l)}${req?"":" <small>(facultatif)</small>"}</label>${D.visit.docs[k]?`<img src="${D.visit.docs[k]}" alt="${esc(l)}">`:""}<div class="btns"><label class="btn sm" style="display:inline-flex;align-items:center">${D.visit.docs[k]?"Reprendre":"Prendre en photo"}<input type="file" accept="image/*" capture="environment" data-doc="${k}" hidden></label>${D.visit.docs[k]?`<button type="button" class="btn sm" data-docdel="${k}">Retirer</button>`:""}</div></div>`).join("");
@@ -950,6 +951,7 @@ function renderVisit(){const it=visitItems(),miss=it.filter(x=>!x[1]);
  $("vClose").disabled=!!closed;
  const show=!!D.bc.sigT&&!closed&&miss.length>0;$("vBanner").hidden=!show;if(show)$("vBanT").textContent=`Client signé : ${miss.length} élément${miss.length>1?"s":""} à réunir avant de quitter le client (${miss.slice(0,2).map(x=>x[0].toLowerCase()).join(", ")}${miss.length>2?"…":""})`;
  document.body.style.paddingBottom=show?"80px":""}
+window.SUNTECH_visitRefresh=()=>renderVisit();$("vMonB").onclick=()=>{if(!D.bc.sigT){alert("Validez d'abord le bon de commande.");return}if(window.SUNTECH_alertMon)window.SUNTECH_alertMon(D.crmId)};
 $("vList").addEventListener("click",e=>{const b=e.target.closest("[data-vi]");if(!b)return;const x=visitItems()[+b.dataset.vi];go(x[2],x[3])});
 $("vDocs").addEventListener("change",async e=>{const k=e.target.dataset.doc;if(!k||!e.target.files[0])return;D.visit.docs[k]=await readImg(e.target.files[0],1300);D.visit.closed="";save();renderVisit()});
 $("vDocs").addEventListener("click",e=>{const k=e.target.dataset?.docdel;if(!k)return;delete D.visit.docs[k];D.visit.closed="";save();renderVisit()});
@@ -985,6 +987,7 @@ $("shX").onclick=()=>$("stepHelp").close();
 addHelp();
 
 /* ---------- ouverture depuis le tableau de bord ---------- */
+window.SUNTECH_chantierFor=id=>{if(!id||D.crmId!==id)return null;const v=D.visit,r=D.roof,p=D.pan;let n=p.n;try{n=model().n||n}catch(e){}return{addr:D.site.addr,lat:+D.site.lat,lon:+D.site.lon,n,wp:p.wp,cover:r.cover,pitch:r.pitch,hr:r.hr,he:r.he,loc:v.loc,dist:v.dist,roofSt:v.roof,acc:v.acc,rem:v.rem,photos:[["toit",D.ph.ins],["facade",D.ph.fac],["vue-proche",D.ph.near],["compteur",v.docs.cpt],["tableau",v.docs.tab]].filter(x=>x[1])}};
 window.SUNTECH_openClient=c=>{if(D.crmId!==c.id&&(D.client.nom||D.bc.sigT)){undo=JSON.stringify(D);const keep={inst:D.inst,agent:D.agent};D=deep(clone(DEF),keep)}
  D.crmId=c.id;const p=String(c.nom||"").trim().split(/\s+/);D.client.nom=p.length>1?p.slice(1).join(" "):p[0]||"";D.client.pre=p.length>1?p[0]:"";D.client.tel=c.tel||"";D.client.mail=c.mail||"";D.client.adr=c.adr||"";
  try{const el=document.getElementById("client");if(el){el.value=c.nom||"";el.dispatchEvent(new Event("input",{bubbles:true}))}const m=document.getElementById("mail");if(m&&c.mail){m.value=c.mail;m.dispatchEvent(new Event("input",{bubbles:true}))}}catch(e){}

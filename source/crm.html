@@ -19,7 +19,15 @@
 .fil{display:flex;flex-wrap:wrap;gap:6px}.fil .btn[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
 .bars{display:grid;gap:6px}.bar{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:14px}
 .bar i{display:block;height:14px;border-radius:7px;background:var(--red)}
-.chs{display:grid;gap:6px}.chs .r{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:8px;align-items:center}
+.chs{display:grid;gap:8px}.chs .r{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:4px 8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel)}
+.chs .r.ok{background:#eef8ec}.chs .r small{grid-column:1/-1;color:var(--mute);font-size:13px}.chs .r .btns{grid-column:1/-1;margin:0}
+.who{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle}.who-cli{background:#e3ecfa;color:#173b78}.who-mon{background:#fff3d1;color:#8a5a00}.who-adm{background:#eee;color:#444}
+.tm{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px;align-items:center}
+@media(max-width:600px){.tm{grid-template-columns:1fr 1fr}.tm input:nth-child(3){grid-column:1/2}}
+#pvSig{width:100%;height:170px;border:2px dashed var(--line);border-radius:10px;background:#fff;touch-action:none}
+.pvph{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.pvph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}
+#crmPrint{display:none}
+@media print{body.crmP>*:not(#crmPrint){display:none!important}body.crmP #crmPrint{display:block}#crmPrint{font:11pt/1.4 "Source Sans 3",sans-serif;color:#000}#crmPrint h1{font-size:18pt;margin:0 0 4mm}#crmPrint img.ph{width:48%;margin:1%;}#crmPrint table{width:100%;border-collapse:collapse}#crmPrint td{border:1px solid #999;padding:2mm;vertical-align:top}}
 </style>
 <main id="v-crm" class="band vw" hidden><div class="wrap" style="display:grid;gap:18px">
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
@@ -40,6 +48,11 @@
 <p class="hint" id="comT" style="margin:0"></p>
 </section>
 </div>
+<section class="step"><h2>Mon équipe de pose</h2>
+<p class="hint" style="margin:0">Les numéros des monteurs servent aux envois WhatsApp et e-mail de la fiche chantier et des rappels. Ils restent sur ce téléphone.</p>
+<div id="team" style="display:grid;gap:8px"></div>
+<div class="btns"><button type="button" class="btn" id="teamAdd">+ Ajouter un monteur</button></div>
+</section>
 <section class="step"><h2>Rapport au responsable</h2>
 <div><label for="mgrMail">E-mail du responsable</label><input id="mgrMail" type="email" inputmode="email" placeholder="À renseigner"></div>
 <div class="btns"><button type="button" class="btn pri" id="crmSend">Envoyer mon rapport</button></div>
@@ -63,13 +76,38 @@
 <div class="two"><div><label for="fRel">Date de relance</label><input id="fRel" type="date"></div><div><label for="fSrc">Origine du contact</label><select id="fSrc"><option value="">—</option><option>Parrainage</option><option>Porte-à-porte</option><option>Salon / foire</option><option>Réseaux sociaux</option><option>Site internet</option><option>Appel entrant</option><option>Autre</option></select></div></div>
 <div id="fVenduB" style="display:grid;gap:12px">
 <div class="two"><div><label for="fKit">Kit vendu</label><input id="fKit"></div><div><label for="fMt">Montant TTC</label><div class="unit"><input id="fMt" type="number" step="10" inputmode="decimal"><span>€</span></div></div><div><label for="fDv">Date de vente</label><input id="fDv" type="date"></div></div>
+<div><label>Monteurs sur ce chantier</label><div id="fTeam" class="btns" style="margin:0"></div></div>
 <h3 style="font-size:17px;color:var(--navy);margin:4px 0 0">Suivi du chantier</h3>
+<p class="hint" style="margin:0">Cochez chaque démarche une fois faite. Les boutons envoient le message déjà rédigé au client, aux monteurs ou ouvrent le bon site.</p>
 <div class="chs" id="fChan"></div>
 </div>
 <div><label for="fNote">Notes</label><textarea id="fNote"></textarea></div>
 <div class="btns"><button type="submit" class="btn pri">Enregistrer</button><button type="button" class="btn" id="fOpen">Ouvrir dans l'application</button><button type="button" class="btn" id="fDel">Supprimer</button></div>
 <p class="hint" id="fMsg" style="margin:0"></p>
 </form></dialog>
+<dialog id="monDlg" aria-labelledby="monT" style="width:min(600px,calc(100% - 12px))">
+<div class="hhead" style="background:var(--red)"><h2 id="monT">Nouvelle vente : prévenez les monteurs</h2></div>
+<div style="padding:14px;display:grid;gap:12px">
+<p style="margin:0">Envoyez maintenant l'alerte « Nouvelle vente à planifier » à l'équipe de pose. Elle part de votre téléphone, en un clic.</p>
+<pre id="monTxt" style="white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;margin:0;font-family:inherit;font-size:14px;line-height:1.4;max-height:30vh;overflow:auto"></pre>
+<div class="btns" id="monB" style="margin:0"></div>
+<p class="hint" id="monSt" style="margin:0" aria-live="polite"></p>
+<div class="btns" style="margin:0"><button type="button" class="btn" id="monLater">Plus tard</button></div>
+</div></dialog>
+<dialog id="pvDlg" aria-labelledby="pvT" style="width:min(640px,calc(100% - 12px))">
+<div class="hhead"><h2 id="pvT">PV de réception des travaux</h2><button type="button" class="btn sm" id="pvX">Fermer</button></div>
+<div style="padding:14px;display:grid;gap:12px">
+<p class="hint" id="pvInfo" style="margin:0"></p>
+<div class="two"><div><label for="pvDate">Date de réception</label><input id="pvDate" type="date"></div><div><label for="pvMon">Monteur responsable</label><input id="pvMon"></div></div>
+<div><label for="pvRes">Réception</label><select id="pvRes"><option value="0">Sans réserve</option><option value="1">Avec réserves</option></select></div>
+<div id="pvResB"><label for="pvResT">Réserves (ce qui reste à reprendre)</label><textarea id="pvResT"></textarea></div>
+<div><label>Photos de fin de chantier (2 minimum, 4 maximum)</label><div class="pvph" id="pvPh"></div>
+<label class="btn" style="display:inline-flex;align-items:center;margin:6px 0 0">📷 Prendre une photo<input type="file" id="pvAdd" accept="image/*" capture="environment" hidden></label></div>
+<div><label>Signature du client</label><canvas id="pvSig" width="900" height="300" aria-label="Zone de signature du client"></canvas><div class="btns" style="margin:4px 0 0"><button type="button" class="btn sm" id="pvClr">Effacer la signature</button></div></div>
+<p class="hint" style="margin:0">« Je soussigné(e) déclare réceptionner les travaux d'installation photovoltaïque décrits ci-dessus, aux conditions indiquées. »</p>
+<div class="btns"><button type="button" class="btn pri" id="pvOk">Enregistrer le PV</button><button type="button" class="btn" id="pvPrint">Imprimer / PDF</button></div>
+<p class="hint" id="pvMsg" style="margin:0" aria-live="polite"></p>
+</div></dialog>
 
 <script>
 {
@@ -85,9 +123,22 @@ const frT=s=>s&&s.length>10?new Date(s).toLocaleTimeString("fr-FR",{hour:"2-digi
 const KEY="suntech-crm-v1";
 const ST={rdv:"RDV prévu",visite:"En réflexion",relance:"À relancer",vendu:"Vendu",perdu:"Pas vendu"};
 const WHY=["Prix trop élevé","Financement refusé","Toit inadapté ou trop petit","Pas propriétaire","Veut réfléchir","Concurrent moins cher","Pas convaincu par les économies","Absent au rendez-vous","Autre"];
-const CHAN=[["dp","DP déposée en mairie"],["acc","DP accordée"],["liv","Livraison du matériel"],["pose","Pose"],["cons","Visite Consuel"],["mes","Mise en service"]];
+const CHAN=[
+["dp","DP déposée en mairie","adm","Cerfa 16702 et pièces DPC en mairie ou sur le guichet en ligne de la commune. Instruction : 1 mois (plus en zone protégée)."],
+["acc","DP accordée","adm","Sans réponse au bout du délai, l'accord est tacite : demandez un certificat de non-opposition à la mairie."],
+["aff","Panneau d'affichage de la DP posé","cli","Visible depuis la rue pendant tout le chantier. Le délai de recours des voisins (2 mois) part du premier jour d'affichage."],
+["liv","Livraison du matériel","cli","Confirmez le créneau avec le client la veille."],
+["mon","Fiche chantier envoyée aux monteurs, date confirmée","mon","Envoyez la fiche (adresse, GPS, kit, photos, relevés) à chaque monteur et faites confirmer la date."],
+["pose","Pose","mon","La veille : rappel au client et aux monteurs."],
+["pv","PV de réception signé et photos de fin","mon","À faire signer au doigt par le client en fin de pose, avec ou sans réserves."],
+["consD","Dossier Consuel déposé","adm","Sur consuel.com : attestation de conformité violette (installation de production) et dossier technique SC 144A (onglet Consuel et EDF SEI)."],
+["cons","Attestation Consuel visée","adm","Le Consuel peut passer contrôler. Une fois visée, téléchargez l'attestation."],
+["edf","Attestation visée envoyée à EDF SEI","adm","Transmettez l'attestation visée à EDF SEI avec la demande (convention d'autoconsommation) pour la mise en service."],
+["mes","Mise en service","cli","Prévenez le client et montrez-lui le suivi de production."],
+["rem","Dossier remis au client","cli","PV, attestation Consuel, notices et garanties (panneaux, onduleur, batterie), schéma électrique, contacts SAV."]];
+const WHO={cli:"client",mon:"monteurs",adm:"bureau"};
 let C;try{C=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
-C=Object.assign({list:[],pct:"",fix:"",mgr:""},C||{});
+C=Object.assign({list:[],pct:"",fix:"",mgr:"",team:[]},C||{});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
 let month=new Date();month.setDate(1);let filt="all",edit=null;
 const agent=()=>{try{return JSON.parse(localStorage.getItem("suntech-agent")||"{}")}catch(e){return{}}};
@@ -96,15 +147,39 @@ function intl(t){let d=String(t||"").replace(/[^\d+]/g,"");if(d.startsWith("+"))
 function msgFor(c,kind,step){const a=agent(),pre=(c.nom||"").split(" ")[0],sig=`${a.nom||""}${a.nom?", ":""}SunTech Energy${a.tel?" – "+a.tel:""}`;
  if(kind==="rdv")return`Bonjour ${pre}, je vous confirme notre rendez-vous du ${fr(c.rdv)} à ${frT(c.rdv)} pour l'étude de votre installation solaire. À bientôt ! ${sig}`;
  if(kind==="relance")return`Bonjour ${pre}, avez-vous pu réfléchir à notre proposition de kit solaire ? Je reste à votre disposition pour en parler. ${sig}`;
- const L={dp:"le dépôt de votre déclaration préalable en mairie",acc:"l'accord de votre déclaration préalable",liv:"la livraison du matériel de votre installation solaire",pose:"la pose de vos panneaux solaires",cons:"la visite du Consuel (contrôle électrique)",mes:"la mise en service de votre installation"}[step];
+ if(step==="aff")return`Bonjour ${pre}, bonne nouvelle : votre déclaration préalable est accordée. Le panneau d'affichage doit être installé dès maintenant, bien visible depuis la rue, et rester en place pendant toute la durée des travaux. Le délai de recours de 2 mois commence le premier jour d'affichage. ${sig}`;
+ if(step==="rem")return`Bonjour ${pre}, votre installation solaire est terminée. Nous vous remettons votre dossier : PV de réception, attestation Consuel, notices et garanties des panneaux, de l'onduleur et de la batterie, et nos contacts pour le service après-vente. Merci pour votre confiance ! ${sig}`;
+ if(step==="mes"&&c.chd?.mes)return`Bonjour ${pre}, votre installation solaire est mise en service. Vous produisez maintenant votre propre électricité ! N'hésitez pas à nous appeler pour toute question. ${sig}`;
+ if(step==="pv")return`Bonjour ${pre}, la pose est terminée. Nous passons avec vous le procès-verbal de réception des travaux. ${sig}`;
+ const L={dp:"le dépôt de votre déclaration préalable en mairie",acc:"l'accord de votre déclaration préalable",liv:"la livraison du matériel de votre installation solaire",mon:"la pose de vos panneaux solaires",pose:"la pose de vos panneaux solaires",consD:"le dépôt de votre dossier Consuel",cons:"la visite du Consuel (contrôle électrique)",edf:"l'envoi de votre dossier à EDF SEI",mes:"la mise en service de votre installation"}[step];
+ if(!c.ch?.[step])return`Bonjour ${pre}, nous préparons ${L}. Nous revenons vers vous très vite avec la date. ${sig}`;
  return`Bonjour ${pre}, ${L} est prévue le ${fr(c.ch?.[step])}. ${step==="pose"||step==="liv"?"Merci de prévoir l'accès à la maison et au toit. ":""}N'hésitez pas à nous contacter pour toute question. ${sig}`}
 function contact(c,msg){const n=intl(c.tel),m=encodeURIComponent(msg);return c.tel?`<a class="btn sm" href="https://wa.me/${n}?text=${m}" target="_blank" rel="noopener">WhatsApp</a><a class="btn sm" href="sms:+${n}?body=${m}">SMS</a><a class="btn sm" href="tel:+${n}">Appeler</a>`:`<span class="hint">Pas de téléphone</span>`}
+const gps=(c,f)=>f&&f.addr&&isFinite(f.lat)?`https://www.google.com/maps/search/?api=1&query=${f.lat.toFixed(6)},${f.lon.toFixed(6)}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([c.adr,c.com].filter(Boolean).join(" "))}`;
+const fiche=c=>window.SUNTECH_chantierFor?window.SUNTECH_chantierFor(c.id):null;
+const crew=c=>{const ids=c.team||[];const t=(C.team||[]).filter(m=>m.nom||m.tel||m.mail);const sel=t.filter(m=>ids.includes(m.id));return sel.length?sel:t};
+function monMsg(c,kind){const a=agent(),f=fiche(c),d=c.ch?.pose;const L=[];
+ if(kind==="vente")L.push(`🆕 NOUVELLE VENTE À PLANIFIER – ${c.nom}`,`Vendue le ${fr(c.dv||today())}${c.kit?" : "+c.kit:""}`,`Pose à planifier après l'accord de la DP. Merci de proposer vos disponibilités.`);else if(kind==="veille")L.push(`⏰ Rappel : pose DEMAIN ${d?fr(d):""} chez ${c.nom}.`);else if(kind==="pv")L.push(`📝 Chantier ${c.nom} : pensez au PV de réception signé par le client et aux photos de fin de chantier dans l'appli SunTech.`);else L.push(`🔧 Fiche chantier SunTech – ${c.nom}`,`Pose prévue : ${d?fr(d):"date à confirmer"}`);
+ L.push(`Adresse : ${[c.adr,c.com].filter(Boolean).join(", ")||"à demander"}`,`GPS : ${gps(c,f)}`,`Client : ${c.nom}${c.tel?" – "+c.tel:""}`);
+ if(kind!=="pv"){L.push(`Kit : ${c.kit||"?"}${f?` (${f.n} panneaux de ${f.wp} W)`:""}`);
+  if(f){L.push(`Toiture : ${f.cover||"?"}, pente ${f.pitch}°, faîtage ${f.hr} m, égout ${f.he} m`);if(f.roofSt)L.push(`État du toit : ${f.roofSt}`);if(f.acc)L.push(`Accès au toit : ${f.acc}`);if(f.loc)L.push(`Onduleur et batterie : ${f.loc}${f.dist?`, à ${f.dist} m du tableau`:""}`);if(f.rem)L.push(`Remarques : ${f.rem}`)}
+  if(kind==="fiche")L.push("Merci de confirmer la date par retour.")}
+ L.push(`${a.nom||"Conseiller"} – SunTech Energy${a.tel?" – "+a.tel:""}`);return L.join("\n")}
+function monBtns(c,kind){const cr=crew(c),m=monMsg(c,kind),e=encodeURIComponent(m);if(!cr.length)return`<span class="hint">Ajoutez vos monteurs dans « Mon équipe de pose ».</span>`;
+ const mails=cr.map(x=>x.mail).filter(Boolean).join(",");
+ return cr.filter(x=>x.tel).map(x=>`<a class="btn sm" href="https://wa.me/${intl(x.tel)}?text=${e}" target="_blank" rel="noopener">WhatsApp ${esc((x.nom||"monteur").split(" ")[0])}</a>`).join("")+(mails?`<a class="btn sm" href="mailto:${esc(mails)}?subject=${encodeURIComponent((kind==="veille"?"Rappel pose demain – ":"Chantier ")+c.nom)}&body=${e}">E-mail</a>`:"")+(kind==="fiche"&&fiche(c)?.photos?.length?`<button type="button" class="btn sm" data-share="${esc(c.id)}">Partager avec photos</button>`:"")}
+function admBtns(k){return k==="dp"?`<a class="btn sm" href="#dp">Ouvrir la DP</a>`:k==="consD"?`<a class="btn sm" href="https://www.consuel.com" target="_blank" rel="noopener">consuel.com</a><a class="btn sm" href="#raccordement">Dossier SC 144A</a>`:k==="edf"||k==="cons"?`<a class="btn sm" href="#raccordement">Onglet Consuel et EDF SEI</a>`:""}
+function stepBtns(c,k){const w=CHAN.find(x=>x[0]===k)[2];if(k==="pv")return`<button type="button" class="btn sm pri" data-pv="${esc(c.id)}">${c.pv?.sig?"Voir le PV":"Faire signer le PV"}</button>`+monBtns(c,"pv");if(k==="pose")return contact(c,msgFor(c,"chan","pose"))+monBtns(c,"veille");if(w==="mon")return monBtns(c,"fiche");if(w==="cli")return contact(c,msgFor(c,"chan",k));return admBtns(k)}
 function todos(){const t=today(),out=[];
  for(const c of C.list){
   if(c.rdv&&c.st==="rdv"){const d=c.rdv.slice(0,10);if(d===t||d===addDays(t,1))out.push({c,cls:"",when:d,txt:`RDV ${d===t?"aujourd'hui":"demain"} à ${frT(c.rdv)}`,sub:c.adr||c.com||"",msg:msgFor(c,"rdv")});else if(d<t)out.push({c,cls:"late",when:d,txt:"RDV passé : indiquer le résultat",sub:fr(c.rdv),msg:null})}
   if(c.rel&&c.rel<=t&&c.st!=="vendu"&&c.st!=="perdu")out.push({c,cls:c.rel<t?"late":"",when:c.rel,txt:c.rel<t?`Relance en retard (${fr(c.rel)})`:"Relance à faire aujourd'hui",sub:c.why||c.note||"",msg:msgFor(c,"relance")});
-  if(c.st==="vendu"){for(const [k,l] of CHAN){const d=c.ch?.[k],done=c.chd?.[k];if(d&&!done&&d<=addDays(t,3)){out.push({c,cls:d<t?"late":"chan",when:d,txt:`${l} ${d<t?"en retard, à confirmer":"le "+fr(d)}`,sub:"Prévenir le client",msg:msgFor(c,"chan",k)});break}}
-   const next=CHAN.find(([k])=>!c.chd?.[k]);if(next&&!c.ch?.[next[0]])out.push({c,cls:"chan",when:"9999",txt:`Planifier : ${next[1].toLowerCase()}`,sub:"Chantier sans date",msg:null})}
+  if(c.st==="vendu"&&!c.monAlert)out.push({c,cls:"late",when:"0000",txt:"Nouvelle vente : prévenir les monteurs",sub:"Alerte « nouvelle vente à planifier » pas encore envoyée",btns:`<button type="button" class="btn sm pri" data-mon="${esc(c.id)}">Prévenir les monteurs</button>`});
+  if(c.st==="vendu"){let hit=false;const pd=c.ch?.pose;
+   if(pd===addDays(t,1)&&!c.chd?.pose){out.push({c,cls:"chan",when:pd,txt:"Pose demain : rappeler le client et les monteurs",sub:[c.adr,c.com].filter(Boolean).join(", "),btns:stepBtns(c,"pose")});hit=true}
+   if(c.chd?.pose&&!c.chd?.pv){out.push({c,cls:"late",when:c.ch?.pose||t,txt:"Pose faite : PV de réception et photos de fin à faire",sub:"Indispensable avant le Consuel",btns:stepBtns(c,"pv")});hit=true}
+   if(!hit)for(const [k,l,w] of CHAN){const d=c.ch?.[k],done=c.chd?.[k];if(d&&!done&&d<=addDays(t,3)){out.push({c,cls:d<t?"late":"chan",when:d,txt:`${l} ${d<t?"en retard, à confirmer":"le "+fr(d)}`,sub:`Côté ${WHO[w]}`,btns:stepBtns(c,k)});hit=true;break}}
+   const next=CHAN.find(([k])=>!c.chd?.[k]);if(!hit&&next&&!c.ch?.[next[0]])out.push({c,cls:"chan",when:"9999",txt:`Prochaine étape : ${next[1]}`,sub:next[3],btns:stepBtns(c,next[0])})}
  }
  return out.sort((a,b)=>a.when<b.when?-1:1)}
 function render(){
@@ -114,7 +189,7 @@ function render(){
  const pct=parseFloat(C.pct),fix=parseFloat(C.fix),com=(isFinite(pct)?ca*pct/100:0)+(isFinite(fix)?fix*ven.length:0),hasCom=isFinite(pct)||isFinite(fix);
  const rel=L.filter(c=>c.rel&&c.rel<=today()&&c.st!=="vendu"&&c.st!=="perdu").length;
  $("kp").innerHTML=[["RDV du mois",rdv.length],["Visites faites",vis.length],["Ventes",ven.length],["Transformation",vis.length?Math.round(ven.length/vis.length*100)+" %":"—"],["Chiffre d'affaires",eur(ca),"hi"],["Commissions",hasCom?eur(com):"À fixer"],["Relances dues",rel]].map(([l,v,c])=>`<div class="${c||""}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
- const T=todos();$("todo").innerHTML=T.length?T.map((x,i)=>`<div class="td ${x.cls}"><p><b>${esc(x.c.nom)}</b> – ${esc(x.txt)}<small>${esc(x.sub)}</small></p><div class="btns">${x.msg?contact(x.c,x.msg):""}<button type="button" class="btn sm" data-open="${esc(x.c.id)}">Fiche</button></div></div>`).join(""):'<p class="hint" style="margin:0">Rien à faire pour l\'instant. Bon travail !</p>';
+ const T=todos();$("todo").innerHTML=T.length?T.map((x,i)=>`<div class="td ${x.cls}"><p><b>${esc(x.c.nom)}</b> – ${esc(x.txt)}<small>${esc(x.sub)}</small></p><div class="btns">${x.btns||(x.msg?contact(x.c,x.msg):"")}<button type="button" class="btn sm" data-open="${esc(x.c.id)}">Fiche</button></div></div>`).join(""):'<p class="hint" style="margin:0">Rien à faire pour l\'instant. Bon travail !</p>';
  const F=[["all","Tous"],...Object.entries(ST)];$("fil").innerHTML=F.map(([k,l])=>`<button type="button" class="btn sm" data-f="${k}" aria-pressed="${filt===k}">${esc(l)} (${k==="all"?L.length:L.filter(c=>c.st===k).length})</button>`).join("");
  const q=$("crmQ").value.trim().toLowerCase();
  const rows=L.filter(c=>(filt==="all"||c.st===filt)&&(!q||[c.nom,c.com,c.tel,c.adr].join(" ").toLowerCase().includes(q))).sort((a,b)=>(b.rdv||b.dv||"").localeCompare(a.rdv||a.dv||""));
@@ -129,13 +204,17 @@ $("fil").onclick=e=>{const b=e.target.closest("[data-f]");if(b){filt=b.dataset.f
 $("crmQ").oninput=render;
 document.getElementById("v-crm").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)openF(b.dataset.open)});
 $("fWhy").innerHTML='<option value="">—</option>'+WHY.map(w=>`<option>${esc(w)}</option>`).join("");
-function chanRows(c){$("fChan").innerHTML=CHAN.map(([k,l])=>`<div class="r"><label class="chk" style="min-height:36px;margin:0"><input type="checkbox" data-chd="${k}" ${c.chd?.[k]?"checked":""}>${esc(l)}</label><input type="date" data-ch="${k}" value="${esc(c.ch?.[k]||"")}" aria-label="Date : ${esc(l)}"></div>`).join("")}
+function chanRows(c){$("fChan").innerHTML=CHAN.map(([k,l,w,h])=>`<div class="r ${c.chd?.[k]?"ok":""}"><label class="chk" style="min-height:36px;margin:0"><input type="checkbox" data-chd="${k}" ${c.chd?.[k]?"checked":""}><span>${esc(l)}<span class="who who-${w}">${WHO[w]}</span></span></label><input type="date" data-ch="${k}" value="${esc(c.ch?.[k]||"")}" aria-label="Date : ${esc(l)}"><small>${esc(h)}</small><div class="btns" data-sb="${k}"></div></div>`).join("");chanBtns()}
+function formC(){const c=Object.assign({},edit,{nom:$("fNom").value,tel:$("fTel").value,mail:$("fMail").value,adr:$("fAdr").value,com:$("fCom").value,kit:$("fKit").value,ch:{},chd:{},team:[...document.querySelectorAll("[data-tm]:checked")].map(i=>i.dataset.tm)});document.querySelectorAll("[data-ch]").forEach(i=>{if(i.value)c.ch[i.dataset.ch]=i.value});document.querySelectorAll("[data-chd]").forEach(i=>{if(i.checked)c.chd[i.dataset.chd]=true});return c}
+function chanBtns(){const c=formC();document.querySelectorAll("[data-sb]").forEach(b=>{b.innerHTML=stepBtns(c,b.dataset.sb);b.closest(".r").classList.toggle("ok",!!c.chd[b.dataset.sb])})}
+function teamPick(c){const t=(C.team||[]).filter(m=>m.nom||m.tel);$("fTeam").innerHTML=t.length?t.map(m=>`<label class="chk" style="margin:0"><input type="checkbox" data-tm="${esc(m.id)}" ${(c.team||[]).includes(m.id)?"checked":""}>${esc(m.nom||m.tel)}</label>`).join(""):'<span class="hint">Aucun monteur enregistré : ajoutez-les dans « Mon équipe de pose » du tableau de bord.</span>'}
+$("fChan").addEventListener("change",chanBtns);$("fTeam").addEventListener("change",chanBtns);
 function toggleB(){const s=$("fSt").value;$("fPerduB").hidden=s!=="perdu";$("fVenduB").hidden=s!=="vendu"}
 $("fSt").onchange=()=>{toggleB();if($("fSt").value==="vendu"&&!$("fDv").value)$("fDv").value=today();if(($("fSt").value==="visite"||$("fSt").value==="relance")&&!$("fRel").value)$("fRel").value=addDays(today(),3)};
 const FF=[["fNom","nom"],["fTel","tel"],["fMail","mail"],["fCom","com"],["fAdr","adr"],["fRdv","rdv"],["fSt","st"],["fWhy","why"],["fWhyT","whyT"],["fRel","rel"],["fSrc","src"],["fKit","kit"],["fMt","mt"],["fDv","dv"],["fNote","note"]];
-function openF(id){const c=id?C.list.find(x=>x.id===id):{id:"",st:"rdv",rdv:"",ch:{},chd:{}};if(!c)return;edit=c;for(const [f,k] of FF)$(f).value=c[k]??"";chanRows(c);toggleB();$("fDel").hidden=!c.id;$("fOpen").hidden=!c.id;$("crmDT").textContent=c.id?c.nom:"Nouveau rendez-vous";$("fMsg").textContent="";$("crmDlg").showModal()}
+function openF(id){const c=id?C.list.find(x=>x.id===id):{id:"",st:"rdv",rdv:"",ch:{},chd:{}};if(!c)return;edit=c;for(const [f,k] of FF)$(f).value=c[k]??"";teamPick(c);chanRows(c);toggleB();$("fDel").hidden=!c.id;$("fOpen").hidden=!c.id;$("crmDT").textContent=c.id?c.nom:"Nouveau rendez-vous";$("fMsg").textContent="";$("crmDlg").showModal()}
 $("crmAdd").onclick=()=>openF("");$("crmX").onclick=()=>$("crmDlg").close();
-$("crmF").onsubmit=e=>{e.preventDefault();const c=edit;for(const [f,k] of FF)c[k]=$(f).value;c.ch={};c.chd={};document.querySelectorAll("[data-ch]").forEach(i=>{if(i.value)c.ch[i.dataset.ch]=i.value});document.querySelectorAll("[data-chd]").forEach(i=>{if(i.checked)c.chd[i.dataset.chd]=true});
+$("crmF").onsubmit=e=>{e.preventDefault();const c=edit;for(const [f,k] of FF)c[k]=$(f).value;c.ch={};c.chd={};document.querySelectorAll("[data-ch]").forEach(i=>{if(i.value)c.ch[i.dataset.ch]=i.value});document.querySelectorAll("[data-chd]").forEach(i=>{if(i.checked)c.chd[i.dataset.chd]=true});c.team=[...document.querySelectorAll("[data-tm]:checked")].map(i=>i.dataset.tm);
  if(c.st==="perdu"&&!c.why){$("fMsg").textContent="Indiquez pourquoi la vente ne s'est pas faite : c'est utile pour progresser.";$("fWhy").focus();return}
  if(!c.id){c.id="c"+Date.now().toString(36);C.list.push(c)}c.upd=new Date().toISOString();save();$("crmDlg").close();render()};
 let undo=null;$("fDel").onclick=()=>{const c=edit;undo={c,i:C.list.indexOf(c)};C.list=C.list.filter(x=>x!==c);save();$("crmDlg").close();render();$("crmToast").innerHTML=`Fiche supprimée. <button type="button" class="btn sm" id="crmUndo">Annuler</button>`;$("crmUndo").onclick=()=>{C.list.splice(undo.i,0,undo.c);save();render();$("crmToast").textContent=""}};
@@ -144,6 +223,63 @@ $("fOpen").onclick=()=>{const c=edit;if(window.SUNTECH_openClient)window.SUNTECH
 window.SUNTECH_crmSale=s=>{let c=C.list.find(x=>x.id&&x.id===s.crmId)||C.list.find(x=>x.nom&&s.nom&&x.nom.toLowerCase()===s.nom.toLowerCase()&&x.st!=="vendu");if(!c){c={id:"c"+Date.now().toString(36),ch:{},chd:{},rdv:""};C.list.push(c)}
  Object.assign(c,{nom:s.nom||c.nom,tel:s.tel||c.tel,mail:s.mail||c.mail,adr:s.adr||c.adr,com:s.com||c.com,st:"vendu",kit:s.kit,mt:s.mt,dv:today(),rel:""});c.ch=c.ch||{};c.chd=c.chd||{};save();render();return c.id};
 function dl(name,txt,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.append(a);a.click();a.remove()}
+function teamR(){$("team").innerHTML=(C.team||[]).map((m,i)=>`<div class="tm"><input data-ti="${i}" data-tf="nom" value="${esc(m.nom)}" placeholder="Nom" aria-label="Nom du monteur"><input data-ti="${i}" data-tf="tel" type="tel" inputmode="tel" value="${esc(m.tel)}" placeholder="Téléphone" aria-label="Téléphone"><input data-ti="${i}" data-tf="mail" type="email" value="${esc(m.mail)}" placeholder="E-mail" aria-label="E-mail"><button type="button" class="btn sm" data-tdel="${i}">Retirer</button></div>`).join("")||'<p class="hint" style="margin:0">Aucun monteur pour l\'instant.</p>'}
+$("teamAdd").onclick=()=>{C.team.push({id:"m"+Date.now().toString(36),nom:"",tel:"",mail:""});save();teamR();const ins=$("team").querySelectorAll('[data-tf="nom"]');ins[ins.length-1].focus()};
+$("team").addEventListener("input",e=>{const i=e.target.dataset.ti;if(i==null)return;C.team[+i][e.target.dataset.tf]=e.target.value.trim();save()});
+$("team").addEventListener("click",e=>{const i=e.target.dataset.tdel;if(i==null)return;C.team.splice(+i,1);save();teamR()});
+teamR();
+const toFile=(u,n)=>{const [h,b]=u.split(","),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new File([a],n+".jpg",{type:(h.match(/:(.*?);/)||[])[1]||"image/jpeg"})};
+const byId=id=>(edit&&edit.id===id&&$("crmDlg").open)?formC():C.list.find(x=>x.id===id);
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-share]");if(!b)return;const c=byId(b.dataset.share),f=fiche(c),txt=monMsg(c,"fiche");
+ const files=(f?.photos||[]).map(([n,u])=>toFile(u,n));try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text:txt,title:"Chantier "+c.nom});return}}catch(err){if(err.name==="AbortError")return}
+ try{await navigator.clipboard.writeText(txt)}catch(_){}alert("Le partage de photos n'est pas disponible sur cet appareil. Le texte de la fiche est copié : collez-le dans WhatsApp et joignez les photos depuis la galerie.")});
+/* PV de réception */
+let pvC=null,pvPh=[],pvDirty=false;const pc=$("pvSig"),px=pc.getContext("2d");
+function pvClear(){px.fillStyle="#fff";px.fillRect(0,0,pc.width,pc.height);pvDirty=false}
+{let on=false,last=null;const pt=e=>{const r=pc.getBoundingClientRect();return[(e.clientX-r.left)*pc.width/r.width,(e.clientY-r.top)*pc.height/r.height]};
+ pc.addEventListener("pointerdown",e=>{if(pvC?.pv?.sig)return;on=true;last=pt(e);pc.setPointerCapture(e.pointerId)});
+ pc.addEventListener("pointermove",e=>{if(!on)return;const p=pt(e);px.strokeStyle="#0b1f4d";px.lineWidth=4;px.lineCap="round";px.beginPath();px.moveTo(...last);px.lineTo(...p);px.stroke();last=p;pvDirty=true});
+ ["pointerup","pointercancel"].forEach(t=>pc.addEventListener(t,()=>on=false))}
+function pvPhR(){$("pvPh").innerHTML=pvPh.map((u,i)=>`<div><img src="${u}" alt="Photo de fin de chantier ${i+1}">${pvC?.pv?.sig?"":`<button type="button" class="btn sm" data-pvdel="${i}">Retirer</button>`}</div>`).join("")||'<span class="hint">Aucune photo.</span>'}
+$("pvPh").addEventListener("click",e=>{const i=e.target.dataset.pvdel;if(i==null)return;pvPh.splice(+i,1);pvPhR()});
+$("pvAdd").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(pvPh.length>=4){$("pvMsg").textContent="4 photos maximum.";return}const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=im.width*k;cv.height=im.height*k;cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);pvPh.push(cv.toDataURL("image/jpeg",.6));pvPhR()};im.src=r.result};r.readAsDataURL(f)};
+$("pvRes").onchange=()=>$("pvResB").hidden=$("pvRes").value!=="1";
+function openPV(id){const c=byId(id);if(!c)return;pvC=C.list.find(x=>x.id===id)||c;const v=pvC.pv||{};const crw=crew(c);
+ $("pvInfo").textContent=`${c.nom} – ${[c.adr,c.com].filter(Boolean).join(", ")} – ${c.kit||""}`;$("pvDate").value=v.date||today();$("pvMon").value=v.mon||crw[0]?.nom||"";$("pvRes").value=v.res||"0";$("pvResT").value=v.resT||"";$("pvResB").hidden=$("pvRes").value!=="1";
+ pvPh=(v.ph||[]).slice();pvPhR();pvClear();if(v.sig){const im=new Image();im.onload=()=>px.drawImage(im,0,0);im.src=v.sig}
+ const lock=!!v.sig;["pvDate","pvMon","pvRes","pvResT"].forEach(i=>$(i).disabled=lock);$("pvOk").hidden=lock;$("pvClr").hidden=lock;$("pvAdd").parentElement.hidden=lock;$("pvMsg").textContent=lock?`PV signé le ${fr(v.date)}. Il ne peut plus être modifié.`:"";$("pvDlg").showModal()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pv]");if(b)openPV(b.dataset.pv)});
+$("pvX").onclick=()=>$("pvDlg").close();$("pvClr").onclick=pvClear;
+$("pvOk").onclick=()=>{const miss=[];if(pvPh.length<2)miss.push("au moins 2 photos de fin de chantier");if(!pvDirty)miss.push("la signature du client");if($("pvRes").value==="1"&&!$("pvResT").value.trim())miss.push("le détail des réserves");if(!$("pvMon").value.trim())miss.push("le nom du monteur");
+ if(miss.length){$("pvMsg").textContent="Il manque : "+miss.join(", ")+".";return}
+ const c=pvC;c.pv={date:$("pvDate").value||today(),mon:$("pvMon").value.trim(),res:$("pvRes").value,resT:$("pvResT").value.trim(),ph:pvPh,sig:pc.toDataURL("image/png")};c.ch=c.ch||{};c.chd=c.chd||{};c.ch.pv=c.pv.date;c.chd.pv=true;if(!c.chd.pose){c.chd.pose=true;c.ch.pose=c.ch.pose||c.pv.date}
+ try{save()}catch(_){}if(localStorage.getItem(KEY)&&!localStorage.getItem(KEY).includes(c.pv.sig.slice(-40))){c.pv.ph=c.pv.ph.slice(0,2);save();$("pvMsg").textContent="Mémoire du téléphone presque pleine : seules 2 photos ont été gardées. Faites une sauvegarde."}
+ if($("crmDlg").open&&edit===c){document.querySelector('[data-chd="pv"]').checked=true;document.querySelector('[data-ch="pv"]').value=c.ch.pv;document.querySelector('[data-chd="pose"]').checked=true;if(!document.querySelector('[data-ch="pose"]').value)document.querySelector('[data-ch="pose"]').value=c.ch.pose;chanBtns()}
+ openPV(c.id);$("pvMsg").textContent="PV enregistré. Touchez « Imprimer / PDF » pour le remettre au client.";render()};
+$("pvPrint").onclick=()=>{const c=pvC;if(!c)return;const v=c.pv||{date:$("pvDate").value,mon:$("pvMon").value,res:$("pvRes").value,resT:$("pvResT").value,ph:pvPh,sig:pvDirty?pc.toDataURL():""};const a=agent();
+ let d=$("crmPrint");if(!d){d=document.createElement("div");d.id="crmPrint";document.body.append(d)}
+ d.innerHTML=`<h1>Procès-verbal de réception des travaux</h1><table><tr><td><b>Entreprise</b><br>SunTech Energy SAS<br>${esc(a.nom||"")}${a.tel?" – "+esc(a.tel):""}</td><td><b>Client (maître d'ouvrage)</b><br>${esc(c.nom)}<br>${esc([c.adr,c.com].filter(Boolean).join(", "))}${c.tel?"<br>"+esc(c.tel):""}</td></tr>
+ <tr><td colspan="2"><b>Travaux :</b> installation photovoltaïque en autoconsommation – ${esc(c.kit||"")}${c.dv?" – bon de commande du "+esc(fr(c.dv)):""}</td></tr>
+ <tr><td colspan="2"><b>Réception le ${esc(fr(v.date))}</b> en présence de ${esc(v.mon||"")}, monteur.<br>${v.res==="1"?"<b>Avec réserves :</b> "+esc(v.resT).replace(/\n/g,"<br>")+"<br>L'entreprise s'engage à lever ces réserves dans les meilleurs délais.":"<b>Sans réserve.</b>"}</td></tr>
+ <tr><td style="height:45mm"><b>Signature du client</b><br>${v.sig?`<img src="${v.sig}" style="max-height:38mm;max-width:100%">`:""}</td><td><b>Pour l'entreprise</b><br>${esc(v.mon||"")}</td></tr></table>
+ <p style="font-size:9pt">La réception est l'acte par lequel le maître d'ouvrage accepte l'ouvrage avec ou sans réserves (art. 1792-6 du Code civil). Elle fait partir les garanties de parfait achèvement (1 an), de bon fonctionnement (2 ans) et décennale.</p>
+ ${(v.ph||[]).length?`<h2 style="font-size:13pt">Photos de fin de chantier</h2>`+v.ph.map(u=>`<img class="ph" src="${u}">`).join(""):""}`;
+ document.body.classList.add("crmP");$("pvDlg").close();setTimeout(()=>{print();document.body.classList.remove("crmP")},150)};
+/* alerte nouvelle vente aux monteurs */
+let monC=null;
+function alertMon(id){const c=C.list.find(x=>x.id===id);if(!c)return;monC=c;const m=monMsg(c,"vente"),e=encodeURIComponent(m),cr=crew(c),mails=cr.map(x=>x.mail).filter(Boolean).join(",");
+ $("monTxt").textContent=m;
+ $("monB").innerHTML=cr.filter(x=>x.tel).map(x=>`<a class="btn pri" data-sent href="https://wa.me/${intl(x.tel)}?text=${e}" target="_blank" rel="noopener">WhatsApp ${esc((x.nom||"monteur").split(" ")[0])}</a>`).join("")
+  +`<a class="btn${cr.some(x=>x.tel)?"":" pri"}" data-sent href="https://wa.me/?text=${e}" target="_blank" rel="noopener">WhatsApp (choisir un groupe)</a>`
+  +(mails?`<a class="btn" data-sent href="mailto:${esc(mails)}?subject=${encodeURIComponent("Nouvelle vente à planifier – "+c.nom)}&body=${e}">E-mail aux monteurs</a>`:"")
+  +(fiche(c)?.photos?.length?`<button type="button" class="btn" data-sent data-share="${esc(c.id)}">Partager avec photos</button>`:"");
+ $("monSt").textContent=c.monAlert?`Alerte déjà envoyée le ${new Date(c.monAlert).toLocaleString("fr-FR")}. Vous pouvez la renvoyer.`:cr.length?"":"Aucun monteur enregistré : choisissez le groupe WhatsApp de l'équipe, et ajoutez les numéros dans « Mon équipe de pose » du tableau de bord.";
+ if(!$("monDlg").open)$("monDlg").showModal()}
+$("monB").addEventListener("click",e=>{if(!e.target.closest("[data-sent]")||!monC)return;monC.monAlert=new Date().toISOString();save();render();$("monSt").textContent="Alerte envoyée. Vérifiez qu'elle est bien partie dans WhatsApp ou votre messagerie, puis fermez.";$("monLater").textContent="Fermer";window.SUNTECH_visitRefresh&&window.SUNTECH_visitRefresh()});
+$("monLater").onclick=()=>{$("monDlg").close();$("monLater").textContent="Plus tard";window.SUNTECH_visitRefresh&&window.SUNTECH_visitRefresh()};
+$("monDlg").addEventListener("cancel",e=>{if(!monC?.monAlert)e.preventDefault()});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-mon]");if(b)alertMon(b.dataset.mon)});
+window.SUNTECH_alertMon=alertMon;window.SUNTECH_monAlerted=id=>!!C.list.find(x=>x.id===id)?.monAlert;
 function csv(){const H=["Nom","Téléphone","E-mail","Commune","Adresse","RDV","Statut","Motif","Relance","Origine","Kit","Montant","Date de vente",...CHAN.map(x=>x[1]),"Notes"];const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
  const rows=C.list.map(c=>[c.nom,c.tel,c.mail,c.com,c.adr,c.rdv,ST[c.st],[c.why,c.whyT].filter(Boolean).join(" – "),c.rel,c.src,c.kit,c.mt,c.dv,...CHAN.map(([k])=>(c.ch?.[k]||"")+(c.chd?.[k]?" (fait)":"")),c.note].map(q).join(";"));
  return"\ufeff"+[H.map(q).join(";"),...rows].join("\r\n")}
