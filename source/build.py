@@ -1,12 +1,13 @@
 import re,sys
 s=open('/mnt/project-files/simulateur/index.html',encoding='utf-8').read()
 mod=open('dossier.html',encoding='utf-8').read()
+mod=open('crm.html',encoding='utf-8').read()+'\n'+mod
 a='const bi=sims.indexOf(best),ri=sims.indexOf(r);'
 assert a in s
 s=s.replace(a,a+'window.SIMU={client:S.client,commune:S.commune,mail:S.mail,kitIndex:ri,kwc:r?r.kwc:0};',1)
 m='<div class="band main-band">'
 assert s.count(m)==1
-tabs='<nav class="tabs" aria-label="Étapes"><a href="#simulation" aria-current="page"><span>1</span>Simulation</a><a href="#commande"><span>2</span>Bon de commande</a><a href="#dp"><span>3</span>Déclaration préalable</a><a href="#raccordement"><span>4</span>Consuel et EDF SEI</a><button type="button" id="installB" hidden style="margin-left:auto;align-self:center;min-height:40px;padding:0 14px;border-radius:999px;border:0;background:#ffc21a;color:#1b1400;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap">Installer l&#39;appli</button></nav>\n'
+tabs='<nav class="tabs" aria-label="Étapes"><a href="#suivi"><span>★</span>Tableau de bord</a><a href="#simulation" aria-current="page"><span>1</span>Simulation</a><a href="#commande"><span>2</span>Bon de commande</a><a href="#dp"><span>3</span>Déclaration préalable</a><a href="#raccordement"><span>4</span>Consuel et EDF SEI</a><button type="button" id="installB" hidden style="margin-left:auto;align-self:center;min-height:40px;padding:0 14px;border-radius:999px;border:0;background:#ffc21a;color:#1b1400;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap">Installer l&#39;appli</button></nav>\n'
 s=s.replace(m,tabs+'<main id="v-simu">'+m,1)
 d='<dialog id="help"'
 assert s.count(d)==1

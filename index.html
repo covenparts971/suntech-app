@@ -133,7 +133,7 @@ dialog::backdrop{background:rgba(10,25,50,.55)}
 </div>
 <svg class="wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 C320 20 640 110 980 60 C1180 30 1320 40 1440 55 L1440 120 L0 120Z" fill="#ffc21a"/><path d="M0 82 C330 36 650 122 990 74 C1190 46 1330 56 1440 70 L1440 120 L0 120Z" fill="#2f8a25"/><path d="M0 100 C340 62 660 130 1000 94 C1200 74 1340 82 1440 92 L1440 120 L0 120Z" fill="var(--sky1)"/></svg></header>
 
-<nav class="tabs" aria-label="Étapes"><a href="#simulation" aria-current="page"><span>1</span>Simulation</a><a href="#commande"><span>2</span>Bon de commande</a><a href="#dp"><span>3</span>Déclaration préalable</a><a href="#raccordement"><span>4</span>Consuel et EDF SEI</a><button type="button" id="installB" hidden style="margin-left:auto;align-self:center;min-height:40px;padding:0 14px;border-radius:999px;border:0;background:#ffc21a;color:#1b1400;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap">Installer l&#39;appli</button></nav>
+<nav class="tabs" aria-label="Étapes"><a href="#suivi"><span>★</span>Tableau de bord</a><a href="#simulation" aria-current="page"><span>1</span>Simulation</a><a href="#commande"><span>2</span>Bon de commande</a><a href="#dp"><span>3</span>Déclaration préalable</a><a href="#raccordement"><span>4</span>Consuel et EDF SEI</a><button type="button" id="installB" hidden style="margin-left:auto;align-self:center;min-height:40px;padding:0 14px;border-radius:999px;border:0;background:#ffc21a;color:#1b1400;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap">Installer l&#39;appli</button></nav>
 <main id="v-simu"><div class="band main-band"><div class="wrap">
 <div class="main">
 <form class="inputs" id="f" autocomplete="off">
@@ -217,6 +217,171 @@ dialog::backdrop{background:rgba(10,25,50,.55)}
 
 </div></div>
 </main>
+<!-- ===== MODULE TABLEAU DE BORD (mini CRM, données sur l'appareil) ===== -->
+<style>
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kp div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kp b{display:block;font:700 clamp(22px,3vw,30px)/1.1 Sora,sans-serif;color:var(--navy)}
+.kp span{font-size:14px;color:var(--mute)}
+.kp .hi{background:var(--sun);border-color:var(--sun)}.kp .hi b,.kp .hi span{color:#1b1400}
+.todo{display:grid;gap:8px}
+.td{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--sun);border-radius:10px;padding:10px 12px}
+.td.late{border-left-color:var(--red)}.td.chan{border-left-color:var(--forest)}
+.td p{margin:0;flex:1;min-width:200px}.td small{display:block;color:var(--mute)}
+.cl{display:grid;gap:8px}
+.cr{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:6px 12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;text-align:left;font:inherit;color:var(--ink);width:100%}
+.cr:hover{border-color:var(--navy)}
+.cr small{display:block;color:var(--mute);font-size:13px}
+@media(max-width:600px){.cr{grid-template-columns:minmax(0,1fr) auto}.cr .mid{display:none}}
+.st{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.st-rdv{background:#e3ecfa;color:#173b78}.st-visite{background:#fff3d1;color:#8a5a00}.st-relance{background:#ffe2cc;color:#9a4300}.st-vendu{background:#dcf2d8;color:#1f6b19}.st-perdu{background:#f8dcd9;color:#a3261b}
+.fil{display:flex;flex-wrap:wrap;gap:6px}.fil .btn[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.bars{display:grid;gap:6px}.bar{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--red)}
+.chs{display:grid;gap:6px}.chs .r{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:8px;align-items:center}
+</style>
+<main id="v-crm" class="band vw" hidden><div class="wrap" style="display:grid;gap:18px">
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+<div><h1 class="t" style="margin:0">Mon tableau de bord</h1><p class="hint" id="crmWho" style="margin:2px 0 0"></p></div>
+<div class="btns"><button type="button" class="btn sm" id="mPrev" aria-label="Mois précédent">‹</button><b id="mLab" style="align-self:center;min-width:9em;text-align:center"></b><button type="button" class="btn sm" id="mNext" aria-label="Mois suivant">›</button><button type="button" class="btn pri" id="crmAdd">+ Nouveau rendez-vous</button></div>
+</div>
+<div class="kp" id="kp"></div>
+<section class="step"><h2>À faire</h2><div class="todo" id="todo"></div></section>
+<section class="step"><h2>Mes clients</h2>
+<div class="fil" id="fil"></div>
+<input id="crmQ" type="search" placeholder="Rechercher un nom, une commune, un téléphone" aria-label="Rechercher un client">
+<div class="cl" id="cl"></div>
+</section>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;align-items:start">
+<section class="step"><h2>Pourquoi ça n'a pas vendu</h2><div class="bars" id="why"></div></section>
+<section class="step"><h2>Commissions</h2>
+<div class="two"><div><label for="comPct">Taux de commission</label><div class="unit"><input id="comPct" type="number" step="0.5" min="0" inputmode="decimal" placeholder="À fixer"><span>%</span></div></div><div><label for="comFix">Prime fixe par vente</label><div class="unit"><input id="comFix" type="number" step="10" min="0" inputmode="decimal" placeholder="À fixer"><span>€</span></div></div></div>
+<p class="hint" id="comT" style="margin:0"></p>
+</section>
+</div>
+<section class="step"><h2>Rapport au responsable</h2>
+<div><label for="mgrMail">E-mail du responsable</label><input id="mgrMail" type="email" inputmode="email" placeholder="À renseigner"></div>
+<div class="btns"><button type="button" class="btn pri" id="crmSend">Envoyer mon rapport</button></div>
+<p class="hint" id="sendT" style="margin:0">Le rapport est un tableau Excel (toutes vos fiches et le résumé du mois). Sur téléphone, choisissez votre messagerie dans la fenêtre de partage.</p>
+</section>
+<section class="step"><h2>Sauvegarde</h2>
+<p class="hint" style="margin:0">Les fiches restent sur ce téléphone. Enregistrez-les régulièrement en fichier, et envoyez l'export au responsable si besoin.</p>
+<div class="btns"><button type="button" class="btn" id="crmCsv">Exporter pour Excel (CSV)</button><button type="button" class="btn" id="crmSave">Sauvegarder (fichier)</button><label class="btn" style="display:inline-flex;align-items:center;margin:0">Restaurer une sauvegarde<input type="file" id="crmLoad" accept=".json,application/json" hidden></label></div>
+<p class="toast" id="crmToast" aria-live="polite"></p>
+</section>
+</div></main>
+
+<dialog id="crmDlg" aria-labelledby="crmDT" style="width:min(760px,calc(100% - 12px))">
+<div class="hhead"><h2 id="crmDT">Fiche client</h2><button type="button" class="btn sm" id="crmX">Fermer</button></div>
+<form id="crmF" style="padding:14px;display:grid;gap:12px">
+<div class="two"><div><label for="fNom">Nom et prénom</label><input id="fNom" required></div><div><label for="fTel">Téléphone</label><input id="fTel" type="tel" inputmode="tel"></div>
+<div><label for="fMail">E-mail</label><input id="fMail" type="email"></div><div><label for="fCom">Commune</label><input id="fCom"></div></div>
+<div><label for="fAdr">Adresse</label><input id="fAdr"></div>
+<div class="two"><div><label for="fRdv">Rendez-vous</label><input id="fRdv" type="datetime-local"></div><div><label for="fSt">Statut</label><select id="fSt"><option value="rdv">Rendez-vous prévu</option><option value="visite">Visite faite, en réflexion</option><option value="relance">À relancer</option><option value="vendu">Vendu</option><option value="perdu">Pas vendu</option></select></div></div>
+<div id="fPerduB" class="two"><div><label for="fWhy">Pourquoi pas vendu</label><select id="fWhy"></select></div><div><label for="fWhyT">Précision</label><input id="fWhyT"></div></div>
+<div class="two"><div><label for="fRel">Date de relance</label><input id="fRel" type="date"></div><div><label for="fSrc">Origine du contact</label><select id="fSrc"><option value="">—</option><option>Parrainage</option><option>Porte-à-porte</option><option>Salon / foire</option><option>Réseaux sociaux</option><option>Site internet</option><option>Appel entrant</option><option>Autre</option></select></div></div>
+<div id="fVenduB" style="display:grid;gap:12px">
+<div class="two"><div><label for="fKit">Kit vendu</label><input id="fKit"></div><div><label for="fMt">Montant TTC</label><div class="unit"><input id="fMt" type="number" step="10" inputmode="decimal"><span>€</span></div></div><div><label for="fDv">Date de vente</label><input id="fDv" type="date"></div></div>
+<h3 style="font-size:17px;color:var(--navy);margin:4px 0 0">Suivi du chantier</h3>
+<div class="chs" id="fChan"></div>
+</div>
+<div><label for="fNote">Notes</label><textarea id="fNote"></textarea></div>
+<div class="btns"><button type="submit" class="btn pri">Enregistrer</button><button type="button" class="btn" id="fOpen">Ouvrir dans l'application</button><button type="button" class="btn" id="fDel">Supprimer</button></div>
+<p class="hint" id="fMsg" style="margin:0"></p>
+</form></dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur=n=>Math.round(+n||0).toLocaleString("fr-FR")+" €";
+const pad=n=>String(n).padStart(2,"0");
+const dayStr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>dayStr(new Date());
+const addDays=(s,n)=>{const d=new Date(s+"T12:00");d.setDate(d.getDate()+n);return dayStr(d)};
+const fr=s=>s?new Date(s.length>10?s:s+"T12:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}):"";
+const frT=s=>s&&s.length>10?new Date(s).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"";
+const KEY="suntech-crm-v1";
+const ST={rdv:"RDV prévu",visite:"En réflexion",relance:"À relancer",vendu:"Vendu",perdu:"Pas vendu"};
+const WHY=["Prix trop élevé","Financement refusé","Toit inadapté ou trop petit","Pas propriétaire","Veut réfléchir","Concurrent moins cher","Pas convaincu par les économies","Absent au rendez-vous","Autre"];
+const CHAN=[["dp","DP déposée en mairie"],["acc","DP accordée"],["liv","Livraison du matériel"],["pose","Pose"],["cons","Visite Consuel"],["mes","Mise en service"]];
+let C;try{C=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
+C=Object.assign({list:[],pct:"",fix:"",mgr:""},C||{});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
+let month=new Date();month.setDate(1);let filt="all",edit=null;
+const agent=()=>{try{return JSON.parse(localStorage.getItem("suntech-agent")||"{}")}catch(e){return{}}};
+const inMonth=s=>{if(!s)return false;const d=new Date(s.length>10?s:s+"T12:00");return d.getFullYear()===month.getFullYear()&&d.getMonth()===month.getMonth()};
+function intl(t){let d=String(t||"").replace(/[^\d+]/g,"");if(d.startsWith("+"))return d.slice(1);if(d.startsWith("00"))return d.slice(2);if(/^0\d{9}$/.test(d)){const p=d.slice(1,4);const cc={"694":"594","590":"590","691":"590","696":"596","697":"596","692":"262","693":"262","594":"594","596":"596","262":"262"}[p]||"33";return cc+d.slice(1)}return d}
+function msgFor(c,kind,step){const a=agent(),pre=(c.nom||"").split(" ")[0],sig=`${a.nom||""}${a.nom?", ":""}SunTech Energy${a.tel?" – "+a.tel:""}`;
+ if(kind==="rdv")return`Bonjour ${pre}, je vous confirme notre rendez-vous du ${fr(c.rdv)} à ${frT(c.rdv)} pour l'étude de votre installation solaire. À bientôt ! ${sig}`;
+ if(kind==="relance")return`Bonjour ${pre}, avez-vous pu réfléchir à notre proposition de kit solaire ? Je reste à votre disposition pour en parler. ${sig}`;
+ const L={dp:"le dépôt de votre déclaration préalable en mairie",acc:"l'accord de votre déclaration préalable",liv:"la livraison du matériel de votre installation solaire",pose:"la pose de vos panneaux solaires",cons:"la visite du Consuel (contrôle électrique)",mes:"la mise en service de votre installation"}[step];
+ return`Bonjour ${pre}, ${L} est prévue le ${fr(c.ch?.[step])}. ${step==="pose"||step==="liv"?"Merci de prévoir l'accès à la maison et au toit. ":""}N'hésitez pas à nous contacter pour toute question. ${sig}`}
+function contact(c,msg){const n=intl(c.tel),m=encodeURIComponent(msg);return c.tel?`<a class="btn sm" href="https://wa.me/${n}?text=${m}" target="_blank" rel="noopener">WhatsApp</a><a class="btn sm" href="sms:+${n}?body=${m}">SMS</a><a class="btn sm" href="tel:+${n}">Appeler</a>`:`<span class="hint">Pas de téléphone</span>`}
+function todos(){const t=today(),out=[];
+ for(const c of C.list){
+  if(c.rdv&&c.st==="rdv"){const d=c.rdv.slice(0,10);if(d===t||d===addDays(t,1))out.push({c,cls:"",when:d,txt:`RDV ${d===t?"aujourd'hui":"demain"} à ${frT(c.rdv)}`,sub:c.adr||c.com||"",msg:msgFor(c,"rdv")});else if(d<t)out.push({c,cls:"late",when:d,txt:"RDV passé : indiquer le résultat",sub:fr(c.rdv),msg:null})}
+  if(c.rel&&c.rel<=t&&c.st!=="vendu"&&c.st!=="perdu")out.push({c,cls:c.rel<t?"late":"",when:c.rel,txt:c.rel<t?`Relance en retard (${fr(c.rel)})`:"Relance à faire aujourd'hui",sub:c.why||c.note||"",msg:msgFor(c,"relance")});
+  if(c.st==="vendu"){for(const [k,l] of CHAN){const d=c.ch?.[k],done=c.chd?.[k];if(d&&!done&&d<=addDays(t,3)){out.push({c,cls:d<t?"late":"chan",when:d,txt:`${l} ${d<t?"en retard, à confirmer":"le "+fr(d)}`,sub:"Prévenir le client",msg:msgFor(c,"chan",k)});break}}
+   const next=CHAN.find(([k])=>!c.chd?.[k]);if(next&&!c.ch?.[next[0]])out.push({c,cls:"chan",when:"9999",txt:`Planifier : ${next[1].toLowerCase()}`,sub:"Chantier sans date",msg:null})}
+ }
+ return out.sort((a,b)=>a.when<b.when?-1:1)}
+function render(){
+ const a=agent();$("crmWho").textContent=a.nom?`Conseiller : ${a.nom}${a.num?" (n° "+a.num+")":""}`:"Renseignez votre nom de conseiller dans l'onglet Bon de commande, étape 4.";
+ $("mLab").textContent=month.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+ const L=C.list,rdv=L.filter(c=>inMonth(c.rdv)),vis=rdv.filter(c=>c.st!=="rdv"),ven=L.filter(c=>c.st==="vendu"&&inMonth(c.dv)),ca=ven.reduce((s,c)=>s+(+c.mt||0),0);
+ const pct=parseFloat(C.pct),fix=parseFloat(C.fix),com=(isFinite(pct)?ca*pct/100:0)+(isFinite(fix)?fix*ven.length:0),hasCom=isFinite(pct)||isFinite(fix);
+ const rel=L.filter(c=>c.rel&&c.rel<=today()&&c.st!=="vendu"&&c.st!=="perdu").length;
+ $("kp").innerHTML=[["RDV du mois",rdv.length],["Visites faites",vis.length],["Ventes",ven.length],["Transformation",vis.length?Math.round(ven.length/vis.length*100)+" %":"—"],["Chiffre d'affaires",eur(ca),"hi"],["Commissions",hasCom?eur(com):"À fixer"],["Relances dues",rel]].map(([l,v,c])=>`<div class="${c||""}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
+ const T=todos();$("todo").innerHTML=T.length?T.map((x,i)=>`<div class="td ${x.cls}"><p><b>${esc(x.c.nom)}</b> – ${esc(x.txt)}<small>${esc(x.sub)}</small></p><div class="btns">${x.msg?contact(x.c,x.msg):""}<button type="button" class="btn sm" data-open="${esc(x.c.id)}">Fiche</button></div></div>`).join(""):'<p class="hint" style="margin:0">Rien à faire pour l\'instant. Bon travail !</p>';
+ const F=[["all","Tous"],...Object.entries(ST)];$("fil").innerHTML=F.map(([k,l])=>`<button type="button" class="btn sm" data-f="${k}" aria-pressed="${filt===k}">${esc(l)} (${k==="all"?L.length:L.filter(c=>c.st===k).length})</button>`).join("");
+ const q=$("crmQ").value.trim().toLowerCase();
+ const rows=L.filter(c=>(filt==="all"||c.st===filt)&&(!q||[c.nom,c.com,c.tel,c.adr].join(" ").toLowerCase().includes(q))).sort((a,b)=>(b.rdv||b.dv||"").localeCompare(a.rdv||a.dv||""));
+ $("cl").innerHTML=rows.length?rows.map(c=>`<button type="button" class="cr" data-open="${esc(c.id)}"><span><b>${esc(c.nom)}</b><small>${esc(c.com||c.adr||"")}${c.tel?" · "+esc(c.tel):""}</small></span><span class="mid"><small>${c.st==="vendu"?esc(c.kit||"")+" · "+eur(c.mt):c.rdv?"RDV "+esc(fr(c.rdv))+" "+esc(frT(c.rdv)):""}${c.st==="perdu"&&c.why?" · "+esc(c.why):""}${c.rel&&c.st!=="vendu"&&c.st!=="perdu"?" · relance "+esc(fr(c.rel)):""}</small></span><span class="st st-${c.st}">${esc(ST[c.st])}</span></button>`).join(""):'<p class="hint" style="margin:0">Aucun client. Touchez « Nouveau rendez-vous » pour commencer.</p>';
+ const lost=L.filter(c=>c.st==="perdu"),cnt={};lost.forEach(c=>cnt[c.why||"Non précisé"]=(cnt[c.why||"Non précisé"]||0)+1);const mx=Math.max(1,...Object.values(cnt));
+ $("why").innerHTML=lost.length?Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${n/mx*100}%"></i><b>${n}</b></div>`).join(""):'<p class="hint" style="margin:0">Pas encore de vente perdue.</p>';
+ $("comPct").value=C.pct;$("comFix").value=C.fix;$("comT").textContent=hasCom?`Ce mois-ci : ${eur(com)} sur ${ven.length} vente${ven.length>1?"s":""} (${eur(ca)} TTC).`:"Le mode de calcul sera fixé plus tard : saisissez un taux ou une prime pour voir l'estimation.";
+}
+$("comPct").oninput=()=>{C.pct=$("comPct").value;save();render()};$("comFix").oninput=()=>{C.fix=$("comFix").value;save();render()};
+$("mPrev").onclick=()=>{month.setMonth(month.getMonth()-1);render()};$("mNext").onclick=()=>{month.setMonth(month.getMonth()+1);render()};
+$("fil").onclick=e=>{const b=e.target.closest("[data-f]");if(b){filt=b.dataset.f;render()}};
+$("crmQ").oninput=render;
+document.getElementById("v-crm").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)openF(b.dataset.open)});
+$("fWhy").innerHTML='<option value="">—</option>'+WHY.map(w=>`<option>${esc(w)}</option>`).join("");
+function chanRows(c){$("fChan").innerHTML=CHAN.map(([k,l])=>`<div class="r"><label class="chk" style="min-height:36px;margin:0"><input type="checkbox" data-chd="${k}" ${c.chd?.[k]?"checked":""}>${esc(l)}</label><input type="date" data-ch="${k}" value="${esc(c.ch?.[k]||"")}" aria-label="Date : ${esc(l)}"></div>`).join("")}
+function toggleB(){const s=$("fSt").value;$("fPerduB").hidden=s!=="perdu";$("fVenduB").hidden=s!=="vendu"}
+$("fSt").onchange=()=>{toggleB();if($("fSt").value==="vendu"&&!$("fDv").value)$("fDv").value=today();if(($("fSt").value==="visite"||$("fSt").value==="relance")&&!$("fRel").value)$("fRel").value=addDays(today(),3)};
+const FF=[["fNom","nom"],["fTel","tel"],["fMail","mail"],["fCom","com"],["fAdr","adr"],["fRdv","rdv"],["fSt","st"],["fWhy","why"],["fWhyT","whyT"],["fRel","rel"],["fSrc","src"],["fKit","kit"],["fMt","mt"],["fDv","dv"],["fNote","note"]];
+function openF(id){const c=id?C.list.find(x=>x.id===id):{id:"",st:"rdv",rdv:"",ch:{},chd:{}};if(!c)return;edit=c;for(const [f,k] of FF)$(f).value=c[k]??"";chanRows(c);toggleB();$("fDel").hidden=!c.id;$("fOpen").hidden=!c.id;$("crmDT").textContent=c.id?c.nom:"Nouveau rendez-vous";$("fMsg").textContent="";$("crmDlg").showModal()}
+$("crmAdd").onclick=()=>openF("");$("crmX").onclick=()=>$("crmDlg").close();
+$("crmF").onsubmit=e=>{e.preventDefault();const c=edit;for(const [f,k] of FF)c[k]=$(f).value;c.ch={};c.chd={};document.querySelectorAll("[data-ch]").forEach(i=>{if(i.value)c.ch[i.dataset.ch]=i.value});document.querySelectorAll("[data-chd]").forEach(i=>{if(i.checked)c.chd[i.dataset.chd]=true});
+ if(c.st==="perdu"&&!c.why){$("fMsg").textContent="Indiquez pourquoi la vente ne s'est pas faite : c'est utile pour progresser.";$("fWhy").focus();return}
+ if(!c.id){c.id="c"+Date.now().toString(36);C.list.push(c)}c.upd=new Date().toISOString();save();$("crmDlg").close();render()};
+let undo=null;$("fDel").onclick=()=>{const c=edit;undo={c,i:C.list.indexOf(c)};C.list=C.list.filter(x=>x!==c);save();$("crmDlg").close();render();$("crmToast").innerHTML=`Fiche supprimée. <button type="button" class="btn sm" id="crmUndo">Annuler</button>`;$("crmUndo").onclick=()=>{C.list.splice(undo.i,0,undo.c);save();render();$("crmToast").textContent=""}};
+$("fOpen").onclick=()=>{const c=edit;if(window.SUNTECH_openClient)window.SUNTECH_openClient(c);$("crmDlg").close()};
+/* appelé par le bon de commande quand une vente est validée */
+window.SUNTECH_crmSale=s=>{let c=C.list.find(x=>x.id&&x.id===s.crmId)||C.list.find(x=>x.nom&&s.nom&&x.nom.toLowerCase()===s.nom.toLowerCase()&&x.st!=="vendu");if(!c){c={id:"c"+Date.now().toString(36),ch:{},chd:{},rdv:""};C.list.push(c)}
+ Object.assign(c,{nom:s.nom||c.nom,tel:s.tel||c.tel,mail:s.mail||c.mail,adr:s.adr||c.adr,com:s.com||c.com,st:"vendu",kit:s.kit,mt:s.mt,dv:today(),rel:""});c.ch=c.ch||{};c.chd=c.chd||{};save();render();return c.id};
+function dl(name,txt,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.append(a);a.click();a.remove()}
+function csv(){const H=["Nom","Téléphone","E-mail","Commune","Adresse","RDV","Statut","Motif","Relance","Origine","Kit","Montant","Date de vente",...CHAN.map(x=>x[1]),"Notes"];const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+ const rows=C.list.map(c=>[c.nom,c.tel,c.mail,c.com,c.adr,c.rdv,ST[c.st],[c.why,c.whyT].filter(Boolean).join(" – "),c.rel,c.src,c.kit,c.mt,c.dv,...CHAN.map(([k])=>(c.ch?.[k]||"")+(c.chd?.[k]?" (fait)":"")),c.note].map(q).join(";"));
+ return"\ufeff"+[H.map(q).join(";"),...rows].join("\r\n")}
+const csvName=()=>`clients-${(agent().nom||"conseiller").replace(/[^\w-]+/g,"_")}-${today()}.csv`;
+$("crmCsv").onclick=()=>{dl(csvName(),csv(),"text/csv");$("crmToast").textContent="Export enregistré dans vos téléchargements."};
+$("mgrMail").value=C.mgr||"";$("mgrMail").oninput=()=>{C.mgr=$("mgrMail").value.trim();save()};
+$("crmSend").onclick=async()=>{const a=agent(),L=C.list,ven=L.filter(c=>c.st==="vendu"&&inMonth(c.dv)),rdv=L.filter(c=>inMonth(c.rdv));const ml=month.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+ const subj=`Rapport ${a.nom||"conseiller"} – ${ml}`,body=`Bonjour,\n\nVoici mon rapport de ${ml} : ${rdv.length} RDV, ${ven.length} vente(s), ${eur(ven.reduce((s,c)=>s+(+c.mt||0),0))} TTC.\nLe détail de toutes mes fiches est dans le tableau Excel joint.\n\n${a.nom||""}${a.tel?"\n"+a.tel:""}`;
+ const file=new File([csv()],csvName(),{type:"text/csv"});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:subj,text:body});$("sendT").textContent="Rapport partagé. Vérifiez qu'il est bien parti depuis votre messagerie.";return}}catch(e){if(e.name==="AbortError")return}
+ dl(csvName(),csv(),"text/csv");location.href=`mailto:${encodeURIComponent(C.mgr||"")}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body+"\n\n(Pensez à joindre le fichier "+csvName()+" enregistré dans vos téléchargements.)")}`;
+ $("sendT").textContent=`Le tableau a été enregistré dans vos téléchargements et votre messagerie s'ouvre${C.mgr?" vers "+C.mgr:""} : joignez le fichier ${csvName()} avant d'envoyer.`};
+$("crmSave").onclick=()=>{dl(`sauvegarde-clients-${today()}.json`,JSON.stringify(C),"application/json");$("crmToast").textContent="Sauvegarde enregistrée dans vos téléchargements."};
+$("crmLoad").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const n=JSON.parse(r.result);if(!Array.isArray(n.list))throw 0;const ids=new Set(C.list.map(c=>c.id));let add=0;for(const c of n.list)if(!ids.has(c.id)){C.list.push(c);add++}if(n.pct!=null&&C.pct==="")C.pct=n.pct;save();render();$("crmToast").textContent=`${add} fiche${add>1?"s":""} ajoutée${add>1?"s":""}.`}catch(_){$("crmToast").textContent="Fichier illisible."}};r.readAsText(f);e.target.value=""};
+addEventListener("hashchange",()=>{if(location.hash==="#suivi")render()});
+render();setInterval(()=>{if(!$("v-crm").hidden&&!$("crmDlg").open)render()},60000);
+}
+</script>
+
 <!-- ===== MODULE DOSSIER : DP urbanisme + Consuel + EDF SEI ===== -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
@@ -588,7 +753,7 @@ const toast=m=>{$("dToast").textContent=m;setTimeout(()=>{if($("dToast").textCon
 window.claude?.hot?.snapshot?.(()=>D);
 
 /* ---------- onglets ---------- */
-const VIEWS={simulation:"v-simu",commande:"v-bc",dp:"v-dp",raccordement:"v-adm"};
+const VIEWS={suivi:"v-crm",simulation:"v-simu",commande:"v-bc",dp:"v-dp",raccordement:"v-adm"};
 function route(){const h=location.hash.slice(1);const k=VIEWS[h]?h:"simulation";
  for(const [n,id] of Object.entries(VIEWS)){const el=$(id);if(el)el.hidden=n!==k}
  document.querySelectorAll(".tabs a").forEach(a=>a.toggleAttribute("aria-current",a.getAttribute("href")==="#"+k)||a.getAttribute("href")!=="#"+k||a.setAttribute("aria-current","page"));
@@ -1125,7 +1290,9 @@ async function sha(t){try{const b=await crypto.subtle.digest("SHA-256",new TextE
 $("sigOk").onclick=async()=>{const miss=[];if(!D.client.nom)miss.push("le nom du client");if(!D.bc.lines.length)miss.push("au moins une ligne");if(!D.bc.accept)miss.push("la case de lecture des conditions");if(!D.bc.sigC)miss.push("la signature du client");if(!D.bc.sigV)miss.push("la signature du commercial");if(!D.inst.sir)miss.push("le SIRET de l'entreprise");if(!D.agent.nom||!D.agent.tel)miss.push("le nom et le téléphone du conseiller");
  if(miss.length){$("sigSt").className="warnb";$("sigSt").textContent="Il manque : "+miss.join(", ")+".";return}
  const d=new Date();if(!D.bc.num)D.bc.num="BC-"+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0");
- D.bc.sigT=d.toISOString();D.bc.hash=await sha(bcContent());save();sigState();buildBC()};
+ D.bc.sigT=d.toISOString();D.bc.hash=await sha(bcContent());
+ try{if(window.SUNTECH_crmSale)D.crmId=window.SUNTECH_crmSale({crmId:D.crmId,nom:[D.client.pre,D.client.nom].join(" ").trim(),tel:D.client.tel,mail:D.client.mail,adr:D.site.addr||D.client.adr,com:D.parcel?.commune||D.site.commune,kit:(D.bc.lines[0]?.d||"").split(":")[0],mt:totals().tot})}catch(e){}
+ save();sigState();buildBC()};
 function sigState(){setTimeout(renderVisit,0);const t=D.bc.sigT;$("sigSt").className=t?"okb":"info";$("sigSt").innerHTML=t?`<b>Commande ${esc(D.bc.num)} validée</b> le ${new Date(t).toLocaleString("fr-FR")}. Fin du délai de rétractation : ${addD(t.slice(0,10),14)}. Toute modification annule la validation.`:"Faites signer le client et le commercial, puis « Valider la commande ». La date et l'heure sont enregistrées."}
 function buildBC(){bcInit();const t=totals(),c=D.client,i=D.inst,b=D.bc,v=x=>x?esc(x):'<span style="color:#b00">à compléter</span>',signed=!!b.sigT,dt=signed?new Date(b.sigT):new Date();
  const head=`<table><tr><th>Vendeur</th><td><b>${esc(i.rs)}</b>, ${esc(i.adr)}<br>SIRET ${v(i.sir)} – ${v(i.rcs)}<br>${esc(i.tel)} ${esc(i.mail)}${i.qual?"<br>Qualification : "+esc(i.qual):""}<br>Assurance décennale : ${v(i.assur)}, police ${v(i.police)}</td></tr><tr><th>Client</th><td><b>${v([c.pre,c.nom].join(" ").trim())}</b><br>${v(c.adr)}<br>${esc(c.tel)} ${esc(c.mail)}</td></tr><tr><th>Lieu des travaux</th><td>${v(D.site.addr||c.adr)}</td></tr><tr><th>Votre conseiller</th><td><b>${v(D.agent.nom)}</b>${D.agent.num?` – agent n° ${esc(D.agent.num)}`:""}<br>${v(D.agent.tel)}${D.agent.mail?" – "+esc(D.agent.mail):""}</td></tr></table>`;
@@ -1200,6 +1367,12 @@ const HELP={
 function addHelp(){document.querySelectorAll(".step>h2").forEach(h=>{if(h.querySelector(".hbtn"))return;const t=[...h.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim();if(!HELP[t])return;const b=document.createElement("button");b.type="button";b.className="hbtn";b.textContent="? Aide";b.setAttribute("aria-label","Aide : "+t);b.onclick=()=>{$("shT").textContent=t;$("shB").innerHTML="<ol>"+HELP[t].map(x=>`<li>${esc(x)}</li>`).join("")+"</ol>";$("stepHelp").showModal()};h.append(b)})}
 $("shX").onclick=()=>$("stepHelp").close();
 addHelp();
+
+/* ---------- ouverture depuis le tableau de bord ---------- */
+window.SUNTECH_openClient=c=>{if(D.crmId!==c.id&&(D.client.nom||D.bc.sigT)){undo=JSON.stringify(D);const keep={inst:D.inst,agent:D.agent};D=deep(clone(DEF),keep)}
+ D.crmId=c.id;const p=String(c.nom||"").trim().split(/\s+/);D.client.nom=p.length>1?p.slice(1).join(" "):p[0]||"";D.client.pre=p.length>1?p[0]:"";D.client.tel=c.tel||"";D.client.mail=c.mail||"";D.client.adr=c.adr||"";
+ try{const el=document.getElementById("client");if(el){el.value=c.nom||"";el.dispatchEvent(new Event("input",{bubbles:true}))}const m=document.getElementById("mail");if(m&&c.mail){m.value=c.mail;m.dispatchEvent(new Event("input",{bubbles:true}))}}catch(e){}
+ refreshAll();syncElec();location.hash="simulation";toast("Client ouvert : commencez par la simulation.")};
 
 /* ---------- fichier dossier ---------- */
 $("dSave").onclick=()=>{const b=new Blob([JSON.stringify(D)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`dossier-${(D.client.nom||"client").replace(/[^\w-]+/g,"_")}.json`;document.body.append(a);a.click();a.remove();toast("Fichier enregistré dans vos téléchargements.")};

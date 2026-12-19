@@ -369,7 +369,7 @@ const toast=m=>{$("dToast").textContent=m;setTimeout(()=>{if($("dToast").textCon
 window.claude?.hot?.snapshot?.(()=>D);
 
 /* ---------- onglets ---------- */
-const VIEWS={simulation:"v-simu",commande:"v-bc",dp:"v-dp",raccordement:"v-adm"};
+const VIEWS={suivi:"v-crm",simulation:"v-simu",commande:"v-bc",dp:"v-dp",raccordement:"v-adm"};
 function route(){const h=location.hash.slice(1);const k=VIEWS[h]?h:"simulation";
  for(const [n,id] of Object.entries(VIEWS)){const el=$(id);if(el)el.hidden=n!==k}
  document.querySelectorAll(".tabs a").forEach(a=>a.toggleAttribute("aria-current",a.getAttribute("href")==="#"+k)||a.getAttribute("href")!=="#"+k||a.setAttribute("aria-current","page"));
@@ -906,7 +906,9 @@ async function sha(t){try{const b=await crypto.subtle.digest("SHA-256",new TextE
 $("sigOk").onclick=async()=>{const miss=[];if(!D.client.nom)miss.push("le nom du client");if(!D.bc.lines.length)miss.push("au moins une ligne");if(!D.bc.accept)miss.push("la case de lecture des conditions");if(!D.bc.sigC)miss.push("la signature du client");if(!D.bc.sigV)miss.push("la signature du commercial");if(!D.inst.sir)miss.push("le SIRET de l'entreprise");if(!D.agent.nom||!D.agent.tel)miss.push("le nom et le téléphone du conseiller");
  if(miss.length){$("sigSt").className="warnb";$("sigSt").textContent="Il manque : "+miss.join(", ")+".";return}
  const d=new Date();if(!D.bc.num)D.bc.num="BC-"+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0");
- D.bc.sigT=d.toISOString();D.bc.hash=await sha(bcContent());save();sigState();buildBC()};
+ D.bc.sigT=d.toISOString();D.bc.hash=await sha(bcContent());
+ try{if(window.SUNTECH_crmSale)D.crmId=window.SUNTECH_crmSale({crmId:D.crmId,nom:[D.client.pre,D.client.nom].join(" ").trim(),tel:D.client.tel,mail:D.client.mail,adr:D.site.addr||D.client.adr,com:D.parcel?.commune||D.site.commune,kit:(D.bc.lines[0]?.d||"").split(":")[0],mt:totals().tot})}catch(e){}
+ save();sigState();buildBC()};
 function sigState(){setTimeout(renderVisit,0);const t=D.bc.sigT;$("sigSt").className=t?"okb":"info";$("sigSt").innerHTML=t?`<b>Commande ${esc(D.bc.num)} validée</b> le ${new Date(t).toLocaleString("fr-FR")}. Fin du délai de rétractation : ${addD(t.slice(0,10),14)}. Toute modification annule la validation.`:"Faites signer le client et le commercial, puis « Valider la commande ». La date et l'heure sont enregistrées."}
 function buildBC(){bcInit();const t=totals(),c=D.client,i=D.inst,b=D.bc,v=x=>x?esc(x):'<span style="color:#b00">à compléter</span>',signed=!!b.sigT,dt=signed?new Date(b.sigT):new Date();
  const head=`<table><tr><th>Vendeur</th><td><b>${esc(i.rs)}</b>, ${esc(i.adr)}<br>SIRET ${v(i.sir)} – ${v(i.rcs)}<br>${esc(i.tel)} ${esc(i.mail)}${i.qual?"<br>Qualification : "+esc(i.qual):""}<br>Assurance décennale : ${v(i.assur)}, police ${v(i.police)}</td></tr><tr><th>Client</th><td><b>${v([c.pre,c.nom].join(" ").trim())}</b><br>${v(c.adr)}<br>${esc(c.tel)} ${esc(c.mail)}</td></tr><tr><th>Lieu des travaux</th><td>${v(D.site.addr||c.adr)}</td></tr><tr><th>Votre conseiller</th><td><b>${v(D.agent.nom)}</b>${D.agent.num?` – agent n° ${esc(D.agent.num)}`:""}<br>${v(D.agent.tel)}${D.agent.mail?" – "+esc(D.agent.mail):""}</td></tr></table>`;
@@ -981,6 +983,12 @@ const HELP={
 function addHelp(){document.querySelectorAll(".step>h2").forEach(h=>{if(h.querySelector(".hbtn"))return;const t=[...h.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim();if(!HELP[t])return;const b=document.createElement("button");b.type="button";b.className="hbtn";b.textContent="? Aide";b.setAttribute("aria-label","Aide : "+t);b.onclick=()=>{$("shT").textContent=t;$("shB").innerHTML="<ol>"+HELP[t].map(x=>`<li>${esc(x)}</li>`).join("")+"</ol>";$("stepHelp").showModal()};h.append(b)})}
 $("shX").onclick=()=>$("stepHelp").close();
 addHelp();
+
+/* ---------- ouverture depuis le tableau de bord ---------- */
+window.SUNTECH_openClient=c=>{if(D.crmId!==c.id&&(D.client.nom||D.bc.sigT)){undo=JSON.stringify(D);const keep={inst:D.inst,agent:D.agent};D=deep(clone(DEF),keep)}
+ D.crmId=c.id;const p=String(c.nom||"").trim().split(/\s+/);D.client.nom=p.length>1?p.slice(1).join(" "):p[0]||"";D.client.pre=p.length>1?p[0]:"";D.client.tel=c.tel||"";D.client.mail=c.mail||"";D.client.adr=c.adr||"";
+ try{const el=document.getElementById("client");if(el){el.value=c.nom||"";el.dispatchEvent(new Event("input",{bubbles:true}))}const m=document.getElementById("mail");if(m&&c.mail){m.value=c.mail;m.dispatchEvent(new Event("input",{bubbles:true}))}}catch(e){}
+ refreshAll();syncElec();location.hash="simulation";toast("Client ouvert : commencez par la simulation.")};
 
 /* ---------- fichier dossier ---------- */
 $("dSave").onclick=()=>{const b=new Blob([JSON.stringify(D)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`dossier-${(D.client.nom||"client").replace(/[^\w-]+/g,"_")}.json`;document.body.append(a);a.click();a.remove();toast("Fichier enregistré dans vos téléchargements.")};
