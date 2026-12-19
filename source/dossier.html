@@ -1,0 +1,896 @@
+<!-- ===== MODULE DOSSIER : DP urbanisme + Consuel + EDF SEI ===== -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+.tabs{position:sticky;top:0;z-index:900;background:var(--band);display:flex;gap:4px;padding:8px max(5vw,16px) 0;overflow-x:auto;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.tabs a{color:#dbe4f5;text-decoration:none;font-weight:700;padding:8px 16px;border-radius:10px 10px 0 0;white-space:nowrap;min-height:44px;display:flex;align-items:center;gap:8px}
+.tabs a span{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ffc21a;color:#1b1400;font-size:13px}
+.tabs a[aria-current=page]{background:var(--sky1);color:var(--navy)}
+.tabs a:focus-visible{outline:3px solid var(--sun)}
+.vw{padding-top:clamp(12px,2vw,24px)}
+.vw h1.t{font-size:clamp(26px,3.4vw,38px);color:var(--navy);margin-bottom:6px}
+.vw .lead{margin:0 0 18px;color:var(--mute);max-width:80ch}
+.dp{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:960px){.dp{grid-template-columns:minmax(0,1fr)}.mapbox{position:static!important}}
+.col{display:grid;gap:14px}
+.mapbox{position:sticky;top:64px;display:grid;gap:8px}
+#map{height:min(74vh,760px);min-height:380px;border-radius:14px;border:1px solid var(--line);background:#cfd8e3}
+.modes{display:flex;flex-wrap:wrap;gap:6px}
+.modes .btn[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.info{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px}
+.info b{color:var(--navy)}
+.warnb{background:var(--warnBg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:15px}
+.okb{background:color-mix(in srgb,var(--forest) 14%,transparent);border-radius:10px;padding:10px 12px;font-size:15px}
+.cv{width:100%;border-radius:10px;border:1px solid var(--line);touch-action:none;cursor:crosshair;display:block;background:#222}
+.sugg{list-style:none;margin:4px 0 0;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow:hidden}
+.sugg button{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 12px;color:var(--ink);cursor:pointer;min-height:44px}
+.sugg button:hover{background:color-mix(in srgb,var(--sun) 20%,transparent)}
+textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:8px;padding:10px 12px;width:100%;min-height:90px}
+.sheetsBar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:20px 0 12px}
+.sheetsBar .chk{min-height:36px;font-weight:600}
+.sheets{display:grid;gap:24px;justify-items:center;overflow-x:auto;padding:8px 0 20px}
+.sheet{width:210mm;height:297mm;flex:none;padding:11mm 12mm;background:#fff;color:#111;box-shadow:0 2px 12px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:3mm;font:10.5pt/1.38 "Source Sans 3",sans-serif;overflow:hidden;color-scheme:light}
+.sheet h2{font:700 15pt/1.2 Sora,sans-serif;color:#173b78;display:flex;justify-content:space-between;gap:4mm;border-bottom:2px solid #173b78;padding-bottom:2mm;margin:0}
+.sheet h2 small{font:600 10pt "Source Sans 3",sans-serif;color:#2f8a25;white-space:nowrap}
+.sheet h3{font:700 11.5pt Sora,sans-serif;color:#173b78;margin:2mm 0 0}
+.sheet .bd{flex:1;display:flex;flex-direction:column;gap:2.5mm;align-items:center;min-height:0}
+.sheet .bd.l{align-items:stretch}
+.sheet p{margin:0}
+.sheet svg text{stroke:none;paint-order:normal;font-family:"Source Sans 3",sans-serif;fill:#111}.sheet svg text.fw700{font-weight:700}
+.sheet canvas,.sheet .pl{display:block;border:1px solid #888;background:#fff}
+.sheet .cap{font-size:9pt;color:#444;text-align:center;display:block}
+.sheet .row2{display:flex;gap:4mm;justify-content:center;align-items:flex-end;width:100%}
+.sheet .row2>div{display:flex;flex-direction:column;align-items:center;gap:1mm}
+.sheet table{border-collapse:collapse;width:100%;font-size:9.5pt}
+.sheet th,.sheet td{border:1px solid #999;padding:1.2mm 2mm;text-align:left;white-space:normal;vertical-align:top;color:#111}
+.sheet th{background:#eef2f8;color:#173b78;font-weight:700;width:38%}
+.sheet .cart{display:grid;grid-template-columns:30mm 1fr 1fr 34mm;border:1.5px solid #173b78;font-size:8.5pt;line-height:1.3}
+.sheet .cart>div{padding:1.5mm 2mm;border-left:1px solid #173b78}
+.sheet .cart>div:first-child{border-left:0;display:grid;place-items:center}
+.sheet .cart img{max-width:26mm;max-height:13mm}
+.sheet .cart b{color:#173b78}
+.sheet .photo{max-width:100%;max-height:200mm;object-fit:contain;border:1px solid #888}
+.sheet .sig{display:grid;grid-template-columns:1fr 1fr;gap:8mm;margin-top:6mm}
+.sheet .sig div{border-top:1px solid #333;padding-top:2mm;min-height:28mm}
+.sheet ul,.sheet ol{margin:0;padding-left:5mm}
+.trk{display:grid;gap:8px}
+.trk .r{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+.trk .r small{display:block;color:var(--mute);font-size:13px}
+.leaflet-container{font:inherit}
+#camO text{stroke:#000;stroke-width:3px;paint-order:stroke;fill:#ffc21a;font:700 13px "Source Sans 3",sans-serif}
+.vlab{background:#173b78;color:#fff;border-radius:6px;padding:1px 6px;font-weight:700;font-size:12px;white-space:nowrap;border:0;box-shadow:none}
+@media print{
+ @page{size:A4 portrait;margin:0}
+ html,body{background:#fff!important}
+ body>*:not(#printArea){display:none!important}
+ #printArea{display:block!important}
+ .sheet{box-shadow:none;margin:0;break-after:page;page-break-after:always}
+ .sheet:last-child{break-after:auto;page-break-after:auto}
+}
+#printArea{display:none}
+</style>
+
+<!-- ======== VUE BON DE COMMANDE ======== -->
+<main id="v-bc" class="band vw" hidden><div class="wrap">
+<h1 class="t">Bon de commande</h1>
+<p class="lead">Le bon se remplit avec le kit de la simulation. Le client signe au doigt sur l'écran, puis on imprime ou enregistre le PDF avec le bordereau de rétractation. Vente à domicile : rétractation de 14 jours, aucun paiement avant 7 jours.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;align-items:start">
+<div class="step"><h2><span>1</span>Le client</h2>
+<div class="two"><div><label for="bNom">Nom</label><input id="bNom" data-bind="client.nom"></div><div><label for="bPre">Prénom</label><input id="bPre" data-bind="client.pre"></div></div>
+<div><label for="bAdr">Adresse du client</label><input id="bAdr" data-bind="client.adr"></div>
+<div><label for="bChan">Adresse du chantier</label><input id="bChan" data-bind="site.addr" placeholder="Si différente"></div>
+<div class="two"><div><label for="bTel">Téléphone</label><input id="bTel" type="tel" data-bind="client.tel"></div><div><label for="bMail">E-mail</label><input id="bMail" type="email" data-bind="client.mail"></div></div>
+<div class="btns"><button type="button" class="btn sm" id="bFromSimu">Reprendre le client et le kit du simulateur</button></div>
+</div>
+<div class="step"><h2><span>2</span>La commande</h2>
+<div><label for="bKit">Kit</label><select id="bKit"></select></div>
+<div class="scroll"><table id="bLines" style="min-width:420px"></table></div>
+<div class="btns"><button type="button" class="btn sm" id="bAdd">Ajouter une ligne</button></div>
+<div class="two">
+<div><label for="bRem">Remise</label><div class="unit"><input id="bRem" type="number" step="10" min="0" inputmode="decimal" data-bind="bc.remise" data-num><span>€</span></div></div>
+<div><label for="bAco">Acompte à la commande</label><div class="unit"><input id="bAco" type="number" step="5" min="0" max="50" inputmode="decimal" data-bind="bc.acompte" data-num><span>%</span></div></div>
+</div>
+<div><label for="bDel">Délai d'exécution</label><input id="bDel" data-bind="bc.delai"></div>
+<label class="chk"><input type="checkbox" id="bCondDP" data-bind="bc.condDP">Sous réserve d'accord de la déclaration préalable</label>
+<label class="chk"><input type="checkbox" id="bCondFin" data-bind="bc.condFin">Sous réserve d'obtention d'un financement</label>
+<div class="info" id="bTot"></div>
+</div>
+<div class="step"><h2><span>3</span>L'entreprise</h2>
+<p class="hint" style="margin:0">À remplir une seule fois : gardé pour les dossiers suivants.</p>
+<div class="two"><div><label for="bRs">Raison sociale</label><input id="bRs" data-bind="inst.rs"></div><div><label for="bSir">SIRET</label><input id="bSir" data-bind="inst.sir"></div>
+<div><label for="bRcs">RCS et capital</label><input id="bRcs" data-bind="inst.rcs" placeholder="RCS Cayenne …, capital … €"></div><div><label for="bRge">Qualification (facultatif)</label><input id="bRge" data-bind="inst.qual"></div>
+<div><label for="bAss">Assureur décennale</label><input id="bAss" data-bind="inst.assur"></div><div><label for="bPol">N° de police, zone couverte</label><input id="bPol" data-bind="inst.police"></div>
+<div><label for="bTelI">Téléphone</label><input id="bTelI" data-bind="inst.tel"></div><div><label for="bMailI">E-mail</label><input id="bMailI" data-bind="inst.mail"></div></div>
+<div><label for="bAdrI">Adresse</label><input id="bAdrI" data-bind="inst.adr"></div>
+<label class="chk"><input type="checkbox" id="bNoRge" data-bind="inst.noRge">Informer le client que l'entreprise n'est pas certifiée RGE</label>
+<div><label for="bMed">Médiateur de la consommation (nom, site)</label><input id="bMed" data-bind="inst.med"></div>
+<div><label for="bCgv">Conditions générales de vente</label><textarea id="bCgv" data-bind="inst.cgv" placeholder="Collez ici vos CGV : elles seront imprimées avec le bon."></textarea></div>
+</div>
+<div class="step"><h2><span>4</span>Signatures</h2>
+<div class="two"><div><label for="bLieu">Fait à</label><input id="bLieu" data-bind="bc.lieu"></div><div><label for="bVend">Commercial</label><input id="bVend" data-bind="bc.vend"></div></div>
+<label class="chk" style="align-items:flex-start"><input type="checkbox" id="bAcc" data-bind="bc.accept">Le client a lu le bon, les conditions générales et a reçu le formulaire de rétractation.</label>
+<label>Signature du client</label><canvas id="sigC" class="cv" width="900" height="300" style="background:#fff;cursor:crosshair;max-height:180px"></canvas>
+<label>Signature du commercial</label><canvas id="sigV" class="cv" width="900" height="300" style="background:#fff;cursor:crosshair;max-height:180px"></canvas>
+<div class="btns"><button type="button" class="btn sm" id="sigClr">Effacer les signatures</button><button type="button" class="btn pri" id="sigOk">Valider la commande</button></div>
+<div class="info" id="sigSt"></div>
+</div>
+</div>
+<div class="sheetsBar"><h2 style="font-size:22px;color:var(--navy);margin-right:auto">Le bon à imprimer</h2>
+<div class="btns"><button type="button" class="btn" id="bMailCopy">Copier l'e-mail pour le client</button><button type="button" class="btn pri big-btn" id="bPrint">Imprimer / PDF</button></div></div>
+<p class="hint" id="bMailSt"></p>
+<div class="sheets" id="bSheets"></div>
+</div></main>
+
+<!-- ======== VUE DP ======== -->
+<main id="v-dp" class="band vw" hidden><div class="wrap">
+<h1 class="t">Déclaration préalable de travaux</h1>
+<p class="lead">Cherchez l'adresse, touchez la maison sur la vue satellite : l'emprise du toit, la parcelle et les hauteurs IGN se remplissent seules. Ajoutez les photos, vérifiez, puis imprimez le dossier (Cerfa 16702, pièces DPC1 à DPC8) en PDF.</p>
+<div class="dp">
+<div class="col">
+
+<div class="step"><h2><span>1</span>Adresse et parcelle</h2>
+<div><label for="dAddr">Adresse du chantier</label><input id="dAddr" placeholder="Ex. 12 rue des Palmistes, Rémire-Montjoly" autocomplete="off"><ul class="sugg" id="dSugg" hidden></ul></div>
+<div class="btns"><button type="button" class="btn sm" id="dFromSimu">Reprendre le client du simulateur</button></div>
+<div class="info" id="dParcel">Aucune parcelle trouvée pour l'instant.</div>
+<div id="dUrba" class="info" hidden></div>
+</div>
+
+<div class="step"><h2><span>2</span>La toiture</h2>
+<p class="hint" style="margin:0">Mode « Toucher la maison » sur la carte : l'emprise et les hauteurs viennent de la BD TOPO de l'IGN. Si la maison n'y est pas, tracez le toit point par point.</p>
+<div class="info" id="dBati">Aucun bâtiment sélectionné.</div>
+<div class="two">
+<div><label for="rType">Type de toit</label><select id="rType"><option value="2">2 pans</option><option value="4">4 pans (croupe)</option><option value="1">1 pan (monopente)</option></select></div>
+<div><label for="rCover">Couverture</label><select id="rCover"><option>Tôle bac acier</option><option>Tôle ondulée</option><option>Tuiles</option><option>Bardeaux</option></select></div>
+</div>
+<div class="btns"><button type="button" class="btn sm" id="rRidge">Pivoter le faîtage</button><button type="button" class="btn sm" id="rSide">Changer de pan</button></div>
+<div class="info" id="rInfo"></div>
+<div class="three">
+<div><label for="rHe">Égout</label><div class="unit"><input id="rHe" type="number" inputmode="decimal" step="0.05" min="1"><span>m</span></div></div>
+<div><label for="rHr">Faîtage</label><div class="unit"><input id="rHr" type="number" inputmode="decimal" step="0.05" min="1"><span>m</span></div></div>
+<div><label for="rP">Pente</label><div class="unit"><input id="rP" type="number" inputmode="decimal" step="1" min="0" max="60"><span>°</span></div></div>
+</div>
+<p class="hint" id="rSrc" style="margin-top:-6px"></p>
+<details><summary>Mesurer les hauteurs sur une photo de façade</summary>
+<p class="hint">Photo prise bien en face. Touchez dans l'ordre : 1 bas puis 2 haut d'un objet connu (porte), 3 le sol au pied du mur, 4 l'égout (bas du toit), 5 le faîtage.</p>
+<div class="two"><div><label for="refH">Hauteur de l'objet connu</label><div class="unit"><input id="refH" type="number" step="0.01" inputmode="decimal"><span>m</span></div></div><div><label for="facF">Photo de façade</label><input id="facF" type="file" accept="image/*"></div></div>
+<canvas id="facC" class="cv" width="800" height="10" hidden></canvas>
+<div class="btns"><button type="button" class="btn sm" id="facR">Recommencer les points</button><button type="button" class="btn sm pri" id="facA" disabled>Appliquer ces hauteurs</button></div>
+<p class="hint" id="facT"></p>
+</details>
+</div>
+
+<div class="step"><h2><span>3</span>Les panneaux</h2>
+<div><label for="pKit">Kit installé</label><select id="pKit"></select></div>
+<div class="two">
+<div><label for="pN">Nombre de panneaux</label><input id="pN" type="number" min="1" step="1" inputmode="numeric"></div>
+<div><label for="pWp">Puissance d'un panneau</label><div class="unit"><input id="pWp" type="number" step="5" inputmode="numeric"><span>Wc</span></div></div>
+<div><label for="pL">Longueur panneau</label><div class="unit"><input id="pL" type="number" step="0.001" inputmode="decimal"><span>m</span></div></div>
+<div><label for="pl">Largeur panneau</label><div class="unit"><input id="pl" type="number" step="0.001" inputmode="decimal"><span>m</span></div></div>
+<div><label for="pOr">Pose</label><select id="pOr"><option value="auto">Automatique</option><option value="portrait">Portrait</option><option value="paysage">Paysage</option></select></div>
+<div><label for="pM">Marge aux bords</label><div class="unit"><input id="pM" type="number" step="0.05" inputmode="decimal"><span>m</span></div></div>
+</div>
+<div><label for="pMod">Marque et modèle des panneaux</label><input id="pMod" placeholder="Ex. module monocristallin 660 Wc, cadre noir"></div>
+<div class="info" id="pInfo"></div>
+</div>
+
+<div class="step"><h2><span>4</span>Les photos</h2>
+<div class="okb"><b>Prise de vue guidée</b> sur téléphone ou tablette : cadre et consignes, niveau, contrôle du flou et de la lumière, position GPS et direction enregistrées seules.
+<div class="btns" style="margin-top:8px"><button type="button" class="btn sm pri" data-cam="near">Photo de près</button><button type="button" class="btn sm pri" data-cam="far">Photo de loin</button><button type="button" class="btn sm pri" data-cam="ins">Photo du toit</button><button type="button" class="btn sm pri" data-cam="fac">Photo de façade</button></div></div>
+<p class="hint" style="margin:0">Ou choisissez une photo déjà prise :</p>
+<div><label for="phN">DPC7 : photo de près (la maison depuis la rue)</label><input id="phN" type="file" accept="image/*"></div>
+<div><label for="phF">DPC8 : photo de loin (dans le paysage)</label><input id="phF" type="file" accept="image/*"></div>
+<p class="hint" style="margin:0">Placez ensuite chaque point de vue sur la carte : modes « Vue proche » et « Vue lointaine », un toucher à l'endroit de la prise de vue, un second dans la direction visée.</p>
+<div><label for="phI">DPC6 : photo pour l'insertion des panneaux</label><input id="phI" type="file" accept="image/*"></div>
+<p class="hint" style="margin:0" id="insT">Touchez les 4 coins du pan qui reçoit les panneaux : égout gauche, égout droit, faîtage droit, faîtage gauche.</p>
+<canvas id="insC" class="cv" width="800" height="10" hidden></canvas>
+<div class="btns"><button type="button" class="btn sm" id="insR">Recommencer les coins</button></div>
+</div>
+
+<div class="step"><h2><span>5</span>Le déclarant</h2>
+<div class="two">
+<div><label for="cNom">Nom</label><input id="cNom"></div>
+<div><label for="cPre">Prénom</label><input id="cPre"></div>
+</div>
+<div><label for="cAdr">Adresse du déclarant</label><input id="cAdr" placeholder="Si différente du chantier"></div>
+<div class="two">
+<div><label for="cTel">Téléphone</label><input id="cTel" type="tel" inputmode="tel"></div>
+<div><label for="cMail">E-mail</label><input id="cMail" type="email" inputmode="email"></div>
+</div>
+<div><label for="cNat">Description des travaux (Cerfa, cadre 4)</label><textarea id="cNat"></textarea><p class="hint">Rempli automatiquement. Modifiez-le si besoin ; « Réécrire » le régénère.</p></div>
+<div class="btns"><button type="button" class="btn sm" id="cNatR">Réécrire</button><button type="button" class="btn sm" id="cNatC">Copier</button></div>
+</div>
+
+</div>
+<div class="mapbox">
+<div class="modes" role="group" aria-label="Action d'un toucher sur la carte">
+<button type="button" class="btn sm" data-mode="bati" aria-pressed="true">Toucher la maison</button>
+<button type="button" class="btn sm" data-mode="draw" aria-pressed="false">Tracer le toit</button>
+<button type="button" class="btn sm" data-mode="near" aria-pressed="false">Vue proche</button>
+<button type="button" class="btn sm" data-mode="far" aria-pressed="false">Vue lointaine</button>
+<button type="button" class="btn sm" id="drawEnd" hidden>Terminer le tracé</button>
+</div>
+<div id="map" role="application" aria-label="Carte satellite"></div>
+<p class="hint" id="mapT" style="margin:0">Vue satellite IGN. Calque cadastre en haut à droite.</p>
+</div>
+</div>
+
+<div class="sheetsBar"><h2 style="font-size:22px;color:var(--navy);margin-right:auto">Le dossier à imprimer</h2>
+<div class="btns"><button type="button" class="btn" id="dBuild">Mettre à jour l'aperçu</button><button type="button" class="btn pri big-btn" id="dPrint">Imprimer / PDF</button></div></div>
+<div class="sheetsBar" id="dChecks"></div>
+<p class="hint" id="dState"></p>
+<div class="sheets" id="dSheets"></div>
+</div></main>
+
+<!-- ======== VUE CONSUEL / EDF ======== -->
+<main id="v-adm" class="band vw" hidden><div class="wrap">
+<h1 class="t">Consuel et raccordement EDF SEI</h1>
+<p class="lead">Les données de la simulation et de la DP sont reprises. Complétez la partie électrique : l'outil dessine le schéma unifilaire, prépare le dossier technique Consuel (SC 144A), le mandat du client, la demande EDF SEI adaptée et le suivi des délais.</p>
+<div class="inputs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;align-items:start">
+
+<div class="step"><h2><span>1</span>Raccordement</h2>
+<div><label for="eMode">Type d'autoconsommation</label><select id="eMode"><option value="total">Totale, sans injection sur le réseau</option><option value="surplus">Avec injection du surplus, sans vente</option></select></div>
+<div class="two">
+<div><label for="ePdl">N° de point de livraison (PDL)</label><input id="ePdl" inputmode="numeric" placeholder="14 chiffres, sur la facture"></div>
+<div><label for="eSous">Puissance souscrite</label><div class="unit"><input id="eSous" type="number" step="1" inputmode="numeric"><span>kVA</span></div></div>
+</div>
+<div><label for="ePh">Branchement</label><select id="ePh"><option value="mono">Monophasé</option><option value="tri">Triphasé</option></select></div>
+<div class="info" id="eRule"></div>
+</div>
+
+<div class="step"><h2><span>2</span>Matériel</h2>
+<div class="two">
+<div><label for="oMar">Onduleur : marque et modèle</label><input id="oMar" placeholder="Ex. onduleur hybride 6 kW"></div>
+<div><label for="oP">Puissance onduleur</label><div class="unit"><input id="oP" type="number" step="0.1" inputmode="decimal"><span>kVA</span></div></div>
+<div><label for="oMppt">Trackers MPPT</label><input id="oMppt" type="number" min="1" step="1" inputmode="numeric"></div>
+<div><label for="oStr">Chaînes de panneaux</label><input id="oStr" placeholder="Ex. 2 × 5"></div>
+<div><label for="mVoc">Uoc max du champ</label><div class="unit"><input id="mVoc" type="number" step="1" inputmode="decimal"><span>V</span></div></div>
+<div><label for="mIsc">Isc max d'une chaîne</label><div class="unit"><input id="mIsc" type="number" step="0.1" inputmode="decimal"><span>A</span></div></div>
+<div><label for="bMar">Batterie : marque et modèle</label><input id="bMar"></div>
+<div><label for="bKwh">Capacité batterie</label><div class="unit"><input id="bKwh" type="number" step="0.1" inputmode="decimal"><span>kWh</span></div></div>
+</div>
+<div><label for="eDc">Câble et protections côté continu</label><input id="eDc"></div>
+<div><label for="eAc">Protections côté alternatif</label><input id="eAc"></div>
+<div><label for="eTer">Mise à la terre</label><input id="eTer"></div>
+<label class="chk"><input type="checkbox" id="eSec">Circuit secouru (prises alimentées en cas de coupure)</label>
+</div>
+
+<div class="step"><h2><span>3</span>Installateur</h2>
+<div><label for="iRs">Raison sociale</label><input id="iRs"></div>
+<div class="two">
+<div><label for="iSir">SIRET</label><input id="iSir" inputmode="numeric"></div>
+<div><label for="iQual">Qualification (facultatif)</label><input id="iQual"></div>
+<div><label for="iTel">Téléphone</label><input id="iTel" type="tel"></div>
+<div><label for="iMail">E-mail</label><input id="iMail" type="email"></div>
+</div>
+<div><label for="iAdr">Adresse</label><input id="iAdr"></div>
+<div><label for="iSig">Signataire du mandat</label><input id="iSig" placeholder="Nom et fonction"></div>
+</div>
+
+<div class="step"><h2><span>4</span>Suivi des démarches</h2>
+<p class="hint" style="margin:0">Saisissez les dates au fur et à mesure : les échéances se calculent seules.</p>
+<div class="trk" id="trk"></div>
+</div>
+</div>
+
+<div class="sheetsBar"><h2 style="font-size:22px;color:var(--navy);margin-right:auto">Les documents à imprimer</h2>
+<div class="btns"><button type="button" class="btn" id="aBuild">Mettre à jour l'aperçu</button><button type="button" class="btn pri big-btn" id="aPrint">Imprimer / PDF</button></div></div>
+<div class="sheetsBar" id="aChecks"></div>
+<div class="sheets" id="aSheets"></div>
+</div></main>
+
+<div class="band" style="padding-block:0 8px"><div class="wrap btns" id="dFileBar" hidden>
+<button type="button" class="btn" id="dSave">Enregistrer le dossier (fichier)</button>
+<label class="btn" style="display:inline-flex;align-items:center;margin:0">Ouvrir un dossier<input type="file" id="dOpen" accept=".json,application/json" hidden></label>
+<button type="button" class="btn" id="dNew">Nouveau dossier</button>
+<span class="toast" id="dToast" aria-live="polite"></span>
+</div></div>
+
+<div id="printArea"></div>
+<dialog id="cam" aria-labelledby="camT" style="width:min(960px,calc(100% - 12px))">
+<div class="hhead"><h2 id="camT">Prise de vue</h2><button type="button" class="btn sm" id="camX">Fermer</button></div>
+<div style="padding:12px;display:grid;gap:10px">
+<p id="camTip" style="margin:0;font-weight:600"></p>
+<div style="position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:4/3;max-height:62vh;margin:auto;width:100%">
+<video id="camV" playsinline muted autoplay style="width:100%;height:100%;object-fit:contain"></video>
+<img id="camP" alt="Photo prise" hidden style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000">
+<svg id="camO" viewBox="0 0 400 300" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></svg>
+</div>
+<div class="btns" id="camQ" style="font-size:14px"></div>
+<div class="btns"><button type="button" class="btn pri big-btn" id="camShot">Prendre la photo</button><button type="button" class="btn" id="camKeep" hidden>Garder cette photo</button><button type="button" class="btn" id="camRe" hidden>Reprendre</button><label class="btn" style="display:inline-flex;align-items:center;margin:0">Utiliser l'appareil du téléphone<input type="file" id="camFile" accept="image/*" capture="environment" hidden></label></div>
+<p class="hint" id="camSt" style="margin:0" aria-live="polite"></p>
+</div></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+/* ---------- utilitaires ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=(n,d=0)=>Number(n||0).toLocaleString("fr-FR",{maximumFractionDigits:d,minimumFractionDigits:0});
+const RAD=Math.PI/180;
+const today=()=>{const d=new Date();return d.toLocaleDateString("fr-FR")};
+const LOGO=document.querySelector(".logo img")?.src||"";
+const KITS=[{nom:"Pack Start Eco 3963",prix:8590,kwc:3.96,bat:5.2,ond:3.6},{nom:"Pack Start Eco Plus",prix:10890,kwc:6.6,bat:10.4,ond:6},{nom:"Pack Energy Comfort",prix:15900,kwc:9.24,bat:15.6,ond:8},{nom:"Pack n°4 Energy Comfort Plus",prix:19900,kwc:13.2,bat:20.8,ond:12}];
+function simuKits(){try{const s=JSON.parse(localStorage.getItem("simu-solaire-guyane-v6")||"{}");if(Array.isArray(s.kits)&&s.kits.length)return s.kits.map((k,i)=>({nom:k.nom,prix:+k.prix||0,kwc:+k.kwc||0,bat:+k.bat||0,ond:KITS[i]?.ond||Math.ceil((+k.kwc||0)*0.9)}))}catch(e){}return KITS}
+
+/* ---------- état ---------- */
+const DKEY="suntech-dossier-v1";
+const DEF={
+ client:{nom:"",pre:"",adr:"",tel:"",mail:"",nat:"",natAuto:true},
+ site:{addr:"",lat:4.9224,lon:-52.3135,commune:"",insee:"",cp:""},
+ parcel:null,urba:null,bati:null,
+ roof:{type:"2",long:true,side:0,he:3,hr:4.6,pitch:20,cover:"Tôle bac acier",src:""},
+ pan:{kit:1,n:10,wp:660,L:2.384,l:1.303,orient:"auto",margin:0.4,gap:0.02,mod:""},
+ views:{near:null,far:null},ph:{near:"",far:"",ins:"",fac:""},insPts:[],facPts:[],refH:2.04,
+ dSheets:{dpc1:true,dpc2:true,dpc3:true,dpc4:true,dpc6:true,dpc7:true,dpc8:true,notice:true,cerfa:true},
+ elec:{mode:"total",pdl:"",sous:9,ph:"mono",oMar:"",oP:6,mppt:2,str:"2 × 5",voc:"",isc:"",bMar:"",bKwh:10.4,dc:"Câble solaire H1Z2Z2-K 6 mm², connecteurs MC4 de même marque, interrupteur-sectionneur DC et parafoudre DC en coffret",ac:"Disjoncteur dédié + interrupteur différentiel 30 mA type A en tableau, parafoudre AC type 2",ter:"Cadres et structure reliés à la terre (cuivre 6 mm² mini), liaison équipotentielle",sec:false},
+ inst:{rs:"SunTech Energy SAS",sir:"",qual:"",tel:"",mail:"",adr:"97300 Cayenne",sig:"",rcs:"",assur:"",police:"",med:"",cgv:"",noRge:true},
+ bc:{kit:-2,lines:[],remise:0,acompte:0,delai:"Pose dans les 8 semaines suivant l'accord de la déclaration préalable",condDP:true,condFin:false,lieu:"",vend:"",accept:false,sigC:"",sigV:"",sigT:"",hash:"",num:""},
+ trk:{},aSheets:{schema:true,sc144:true,mandat:true,edf:true,suivi:true}
+};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const deep=(a,b)=>{for(const k in b){if(b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==="object")deep(a[k],b[k]);else a[k]=b[k]}return a};
+let D;try{D=deep(clone(DEF),JSON.parse(localStorage.getItem(DKEY)||"{}"))}catch(e){D=clone(DEF)}
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(DKEY,JSON.stringify(D))}catch(e){toast("Mémoire du navigateur pleine : enregistrez le dossier en fichier.")}},300)};
+const toast=m=>{$("dToast").textContent=m;setTimeout(()=>{if($("dToast").textContent===m)$("dToast").textContent=""},5000)};
+window.claude?.hot?.snapshot?.(()=>D);
+
+/* ---------- onglets ---------- */
+const VIEWS={simulation:"v-simu",commande:"v-bc",dp:"v-dp",raccordement:"v-adm"};
+function route(){const h=location.hash.slice(1);const k=VIEWS[h]?h:"simulation";
+ for(const [n,id] of Object.entries(VIEWS)){const el=$(id);if(el)el.hidden=n!==k}
+ document.querySelectorAll(".tabs a").forEach(a=>a.toggleAttribute("aria-current",a.getAttribute("href")==="#"+k)||a.getAttribute("href")!=="#"+k||a.setAttribute("aria-current","page"));
+ document.querySelectorAll(".tabs a").forEach(a=>{if(a.getAttribute("href")==="#"+k)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+ $("dFileBar").hidden=k==="simulation";
+ if(k==="dp"){initMap();setTimeout(()=>map&&map.invalidateSize(),50);buildDP()}
+ if(k==="raccordement"){syncElec();buildAdm()}
+ if(k==="commande"){syncBC();buildBC()}
+}
+addEventListener("hashchange",route);
+
+/* ---------- géométrie ---------- */
+const O=()=>D.bati?D.bati.o:{lat:D.site.lat,lon:D.site.lon};
+const toXY=([lon,lat],o=O())=>[(lon-o.lon)*111320*Math.cos(o.lat*RAD),(lat-o.lat)*110574];
+const toLL=([x,y],o=O())=>[o.lon+x/(111320*Math.cos(o.lat*RAD)),o.lat+y/110574];
+function hull(P){P=[...P].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];for(const p of P){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}for(const p of P.slice().reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}return lo.slice(0,-1).concat(up.slice(0,-1))}
+function minRect(P){const H=hull(P);let best=null;for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length],th=Math.atan2(b[1]-a[1],b[0]-a[0]),c=Math.cos(th),s=Math.sin(th);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of H){const u=p[0]*c+p[1]*s,v=-p[0]*s+p[1]*c;x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v)}const A=(x1-x0)*(y1-y0);if(!best||A<best.A){const uc=(x0+x1)/2,vc=(y0+y1)/2;best={A,th,a:x1-x0,b:y1-y0,cx:uc*c-vc*s,cy:uc*s+vc*c}}}return best}
+const pip=(p,R)=>{let ins=false;for(let i=0,j=R.length-1;i<R.length;j=i++){const [xi,yi]=R[i],[xj,yj]=R[j];if(((yi>p[1])!==(yj>p[1]))&&(p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi))ins=!ins}return ins};
+const area=R=>{let s=0;for(let i=0;i<R.length;i++){const a=R[i],b=R[(i+1)%R.length];s+=a[0]*b[1]-b[0]*a[1]}return Math.abs(s/2)};
+const DIRS=["nord","nord-est","est","sud-est","sud","sud-ouest","ouest","nord-ouest"];
+const dirName=az=>DIRS[Math.round(((az%360)+360)%360/45)%8];
+
+/* Modèle du toit : rectangle orienté, faîtage, pan équipé, calepinage */
+function model(){
+ if(!D.bati)return null;
+ const R=D.bati.ring.map(p=>toXY(p));const m=minRect(R);if(!m)return null;
+ let th=m.th,L=m.a,W=m.b;if((L<W)===D.roof.long){th+=Math.PI/2;[L,W]=[W,L]}
+ const t=[Math.cos(th),Math.sin(th)],s=D.roof.side?-1:1,n=[-t[1]*s,t[0]*s],C=[m.cx,m.cy];
+ const az=(Math.atan2(n[0],n[1])/RAD+360)%360;
+ const type=D.roof.type,run=type==="1"?W:W/2,p=Math.max(0,Math.min(60,+D.roof.pitch||0))*RAD,Ls=run/Math.cos(p);
+ const widthAt=v=>type==="4"?Math.max(0,L-2*v*Math.cos(p)):L;
+ const P=D.pan,g=+P.gap||0.02,mg=+P.margin||0;let portrait,pw,ph;const setO=o=>{portrait=o!=="paysage";pw=portrait?+P.l:+P.L;ph=portrait?+P.L:+P.l};
+ const fit=max=>{const out=[];for(let r=0;;r++){const v0=mg+r*(ph+g),v1=v0+ph;if(v1>Ls-mg+1e-6||ph<=0||pw<=0)break;const av=widthAt(v1)-2*mg;const cols=Math.floor((av+g)/(pw+g));if(cols<1)break;const left=max-out.length;if(left<=0)break;const k=Math.min(cols,left),wd=k*pw+(k-1)*g;for(let c=0;c<k;c++){const u0=-wd/2+c*(pw+g);out.push({u0,u1:u0+pw,v0,v1,r})}}return out};
+ const want=Math.max(0,Math.round(+P.n||0));let orient=P.orient;if(orient==="auto"){setO("portrait");const a=fit(want).length;setO("paysage");const b=fit(want).length;orient=b>a?"paysage":"portrait"}setO(orient);
+ const all=fit(1e4),panels=fit(want);
+ const X=(u,v)=>{const d=v*Math.cos(p);return[C[0]+n[0]*(W/2-d)+t[0]*u,C[1]+n[1]*(W/2-d)+t[1]*u]};
+ const corner=(a,b)=>[C[0]+t[0]*a*L/2+n[0]*b*W/2,C[1]+t[1]*a*L/2+n[1]*b*W/2];
+ const rect=[corner(-1,-1),corner(1,-1),corner(1,1),corner(-1,1)];
+ let ridges=[];
+ if(type==="2")ridges=[[corner(-1,0),corner(1,0)]];
+ if(type==="1")ridges=[[corner(-1,-1),corner(1,-1)]];
+ if(type==="4"){const k=Math.max(0,(L-W)/L);const a=[C[0]-t[0]*k*L/2,C[1]-t[1]*k*L/2],b=[C[0]+t[0]*k*L/2,C[1]+t[1]*k*L/2];ridges=[[a,b],[a,corner(-1,-1)],[a,corner(-1,1)],[b,corner(1,-1)],[b,corner(1,1)]]}
+ const ridgeLen=type==="4"?Math.max(0,L-W):L;
+ return{orient,R,th,t,n,C,L,W,az,type,run,p,Ls,pw,ph,panels,max:all.length,X,rect,ridges,ridgeLen,widthAt,surf:panels.length*(+P.L)*(+P.l),kwc:panels.length*(+P.wp)/1000};
+}
+const panelPoly=(M,q)=>[M.X(q.u0,q.v0),M.X(q.u1,q.v0),M.X(q.u1,q.v1),M.X(q.u0,q.v1)];
+
+/* ---------- services IGN ---------- */
+const WMTS=(layer,fmt,style="normal")=>(z,x,y)=>`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}&STYLE=${encodeURIComponent(style)}&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}&FORMAT=${encodeURIComponent(fmt)}`;
+const LAY={
+ ortho:{u:WMTS("ORTHOIMAGERY.ORTHOPHOTOS","image/jpeg"),z:19,fb:"esri"},
+ esri:{u:(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,z:19},
+ plan:{u:WMTS("GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2","image/png"),z:18,fb:"osm"},
+ osm:{u:(z,x,y)=>`https://tile.openstreetmap.org/${z}/${x}/${y}.png`,z:19},
+ cad:{u:WMTS("CADASTRALPARCELS.PARCELLAIRE_EXPRESS","image/png","PCI vecteur"),z:19}
+};
+const LT=s=>s.replace("TILEMATRIX=${z}","");
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+const ptGeom=(lon,lat)=>encodeURIComponent(JSON.stringify({type:"Point",coordinates:[lon,lat]}));
+function rings(g){if(!g)return[];if(g.type==="Polygon")return[g.coordinates[0]];if(g.type==="MultiPolygon")return g.coordinates.map(p=>p[0]);return[]}
+function fixOrder(ring,lon,lat){/* certains services rendent lat,lon : on garde l'ordre le plus proche du point touché */
+ const a=ring[0];if(!a)return ring;const d1=Math.hypot(a[0]-lon,a[1]-lat),d2=Math.hypot(a[1]-lon,a[0]-lat);return(d2<d1?ring.map(c=>[c[1],c[0]]):ring.map(c=>[c[0],c[1]]))}
+
+async function findBati(lat,lon){
+ const d=0.0005,u=`https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=BDTOPO_V3:batiment&OUTPUTFORMAT=application/json&COUNT=60&BBOX=${lat-d},${lon-d},${lat+d},${lon+d},urn:ogc:def:crs:EPSG::4326`;
+ const j=await getJSON(u);let best=null,bd=1e9;
+ for(const f of j.features||[]){for(const r0 of rings(f.geometry)){const r=fixOrder(r0,lon,lat);if(pip([lon,lat],r)){best={f,r};bd=-1;break}const cx=r.reduce((a,c)=>a+c[0],0)/r.length,cy=r.reduce((a,c)=>a+c[1],0)/r.length,dd=Math.hypot(cx-lon,cy-lat);if(bd>=0&&dd<bd){bd=dd;best={f,r}}}if(bd<0)break}
+ if(!best||(bd>0.00025))return null;return best;
+}
+async function onBati(lat,lon){
+ setMapT("Recherche du bâtiment dans la BD TOPO IGN…");
+ try{const b=await findBati(lat,lon);
+  if(!b){setMapT("Aucun bâtiment IGN à cet endroit. Utilisez « Tracer le toit ».");return}
+  const ring=b.r.slice(0,b.r[0][0]===b.r[b.r.length-1][0]&&b.r[0][1]===b.r[b.r.length-1][1]?-1:undefined);
+  const cx=ring.reduce((a,c)=>a+c[0],0)/ring.length,cy=ring.reduce((a,c)=>a+c[1],0)/ring.length;
+  const pr=b.f.properties||{};
+  D.bati={ring,o:{lat:cy,lon:cx},src:"BD TOPO IGN",id:pr.cleabs||"",prop:{h:pr.hauteur,zs:pr.altitude_minimale_sol,zt0:pr.altitude_minimale_toit,zt1:pr.altitude_maximale_toit,et:pr.nombre_d_etages,mat:pr.materiaux_de_la_toiture}};
+  autoSide();heightsFromIGN();setMapT("Bâtiment trouvé. Vérifiez le faîtage et le pan choisi.");
+ }catch(e){setMapT("Service IGN injoignable ("+e.message+"). Tracez le toit à la main.")}
+ if(!D.parcel||!D.parcel.ring||!pip([lon,lat],D.parcel.ring))onParcel(lat,lon);
+ refreshAll();
+}
+function autoSide(){D.roof.side=0;const M=model();if(M&&Math.cos((M.az-180)*RAD)<0)D.roof.side=1;D.insPts=[]}
+function heightsFromIGN(){
+ const p=D.bati?.prop||{},M=model();let he=null,hr=null;
+ if(p.zs!=null&&p.zt0!=null)he=p.zt0-p.zs;else if(p.h)he=+p.h;
+ if(p.zs!=null&&p.zt1!=null)hr=p.zt1-p.zs;
+ const ok=v=>v!=null&&isFinite(v)&&v>1.8&&v<25;
+ if(ok(he)){D.roof.he=+he.toFixed(2);if(ok(hr)&&hr>he+0.2){D.roof.hr=+hr.toFixed(2);if(M)D.roof.pitch=Math.round(Math.atan((D.roof.hr-D.roof.he)/M.run)/RAD)}else if(M)D.roof.hr=+(D.roof.he+Math.tan(D.roof.pitch*RAD)*M.run).toFixed(2);D.roof.src=`Hauteurs estimées d'après la BD TOPO IGN${ok(hr)?"":" (égout seulement, pente supposée)"}. À contrôler sur place ou par photo.`}
+ else{if(M)D.roof.hr=+(D.roof.he+Math.tan(D.roof.pitch*RAD)*M.run).toFixed(2);D.roof.src="Pas de hauteur IGN pour ce bâtiment : valeurs par défaut, à mesurer (photo de façade ci-dessous)."}
+}
+async function onParcel(lat,lon){
+ try{const j=await getJSON(`https://apicarto.ign.fr/api/cadastre/parcelle?geom=${ptGeom(lon,lat)}`);const f=j.features?.[0];
+  if(f){const p=f.properties;D.parcel={idu:p.idu,section:p.section,numero:p.numero,pre:p.com_abs&&p.com_abs!=="000"?p.com_abs:"",contenance:p.contenance,commune:p.nom_com,insee:p.code_insee||((p.code_dep||"")+(p.code_com||"")),ring:fixOrder(rings(f.geometry)[0]||[],lon,lat)};if(!D.site.commune)D.site.commune=p.nom_com}
+ }catch(e){D.parcel=D.parcel||null;$("dParcel").textContent="Cadastre injoignable : saisissez la parcelle dans le Cerfa à la main."}
+ onUrba(lat,lon);refreshAll();
+}
+async function onUrba(lat,lon){
+ const u={zone:"",sup:[],ok:false};
+ try{const j=await getJSON(`https://apicarto.ign.fr/api/gpu/zone-urba?geom=${ptGeom(lon,lat)}`);const f=j.features?.[0];if(f)u.zone=(f.properties.libelle||"")+(f.properties.libelong?" – "+f.properties.libelong:"");u.ok=true}catch(e){}
+ for(const t of["assiette-sup-s","assiette-sup-p","assiette-sup-l"]){try{const j=await getJSON(`https://apicarto.ign.fr/api/gpu/${t}?geom=${ptGeom(lon,lat)}`);for(const f of j.features||[]){const s=(f.properties.suptype||f.properties.typeass||"")+"";if(/^ac(1|2|4)/i.test(s))u.sup.push(s.toUpperCase()+" "+(f.properties.nomass||f.properties.nomsuplitt||""))}}catch(e){}}
+ D.urba=u;refreshAll();
+}
+async function geocode(q){
+ try{const j=await getJSON(`https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(q)}&limit=6${map?`&lat=${map.getCenter().lat.toFixed(3)}&lon=${map.getCenter().lng.toFixed(3)}`:""}`);return(j.features||[]).map(f=>({label:f.properties.label,city:f.properties.city,cp:f.properties.postcode,insee:f.properties.citycode,lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1]}))}catch(e){return[]}
+}
+
+/* ---------- carte interactive ---------- */
+let map=null,G=null,mode="bati",drawPts=[],viewTmp=null;
+function setMapT(t){$("mapT").textContent=t}
+function initMap(){
+ if(map||!window.L)return;if(!window.L){setMapT("La carte n'a pas pu se charger (connexion ?).");return}
+ map=L.map("map",{maxZoom:21,zoomControl:true}).setView([D.site.lat,D.site.lon],D.bati?19:(D.site.addr?18:11));
+ const tl=(k,o={})=>L.tileLayer(LAY[k].u("{z}","{x}","{y}"),Object.assign({maxNativeZoom:LAY[k].z,maxZoom:21,attribution:k==="esri"?"Esri World Imagery":k==="osm"?"© OpenStreetMap":"IGN Géoplateforme"},o));
+ const ortho=tl("ortho"),esri=tl("esri"),plan=tl("plan"),cad=tl("cad",{opacity:.85});
+ ortho.addTo(map);
+ L.control.layers({"Satellite IGN":ortho,"Satellite Esri":esri,"Plan IGN":plan},{"Cadastre":cad},{collapsed:true}).addTo(map);
+ L.control.scale({imperial:false}).addTo(map);
+ G=L.layerGroup().addTo(map);
+ map.on("click",e=>onMapClick(e.latlng.lat,e.latlng.lng));
+ drawMap();
+}
+function onMapClick(lat,lon){
+ if(mode==="bati"){D.site.lat=lat;D.site.lon=lon;onBati(lat,lon)}
+ else if(mode==="draw"){drawPts.push([lon,lat]);$("drawEnd").hidden=drawPts.length<3;drawMap()}
+ else if(mode==="near"||mode==="far"){
+  if(!viewTmp){viewTmp={lat,lon};setMapT("Touchez maintenant dans la direction visée par l'appareil photo.");drawMap()}
+  else{const a=toXY([viewTmp.lon,viewTmp.lat]),b=toXY([lon,lat]);D.views[mode]={lat:viewTmp.lat,lon:viewTmp.lon,az:(Math.atan2(b[0]-a[0],b[1]-a[1])/RAD+360)%360};viewTmp=null;setMapT("Point de vue enregistré.");setMode("bati");refreshAll()}
+ }
+}
+function setMode(m){mode=m;viewTmp=null;if(m!=="draw"){drawPts=[];$("drawEnd").hidden=true}
+ document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===m));
+ setMapT({bati:"Touchez la maison sur la vue satellite.",draw:"Touchez chaque angle du toit, puis « Terminer le tracé ».",near:"Touchez l'endroit d'où la photo de près a été prise.",far:"Touchez l'endroit d'où la photo de loin a été prise."}[m]);drawMap()}
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$("drawEnd").onclick=()=>{if(drawPts.length<3)return;const cx=drawPts.reduce((a,c)=>a+c[0],0)/drawPts.length,cy=drawPts.reduce((a,c)=>a+c[1],0)/drawPts.length;D.bati={ring:drawPts.slice(),o:{lat:cy,lon:cx},src:"Tracé manuel",prop:{}};autoSide();D.roof.src="Toit tracé à la main : saisissez ou mesurez les hauteurs.";drawPts=[];setMode("bati");if(!D.parcel)onParcel(cy,cx);refreshAll()};
+const ll=p=>[p[1],p[0]];
+function drawMap(){
+ if(!map)return;G.clearLayers();
+ if(D.parcel?.ring?.length)L.polygon(D.parcel.ring.map(ll),{color:"#ffc21a",weight:2,fill:false,dashArray:"6 4",interactive:false}).addTo(G);
+ const M=model();
+ if(D.bati){L.polygon(D.bati.ring.map(ll),{color:"#4aa8ff",weight:2,fillOpacity:.08,interactive:false}).addTo(G);
+  if(M){for(const r of M.ridges)L.polyline(r.map(p=>ll(toLL(p))),{color:"#ff5a3c",weight:2,dashArray:"4 3",interactive:false}).addTo(G);
+   for(const q of M.panels)L.polygon(panelPoly(M,q).map(p=>ll(toLL(p))),{color:"#c9d6ea",weight:1,fillColor:"#13213d",fillOpacity:.92,interactive:false}).addTo(G)}}
+ if(drawPts.length)L.polyline(drawPts.map(ll),{color:"#ff5a3c",weight:2}).addTo(G);
+ for(const [k,lab] of [["near","DPC7"],["far","DPC8"]]){const v=D.views[k];if(!v)continue;const a=toXY([v.lon,v.lat]),len=k==="near"?12:40,b=[a[0]+Math.sin(v.az*RAD)*len,a[1]+Math.cos(v.az*RAD)*len];
+  L.polyline([ll([v.lon,v.lat]),ll(toLL(b))],{color:"#ffc21a",weight:3,interactive:false}).addTo(G);
+  L.circleMarker([v.lat,v.lon],{radius:6,color:"#173b78",fillColor:"#ffc21a",fillOpacity:1,weight:2}).bindTooltip(lab,{permanent:true,direction:"top",className:"vlab"}).addTo(G)}
+ if(viewTmp)L.circleMarker([viewTmp.lat,viewTmp.lon],{radius:6,color:"#ffc21a"}).addTo(G);
+}
+
+/* ---------- formulaire DP ---------- */
+const F=[["rType","roof","type"],["rCover","roof","cover"],["pN","pan","n",1],["pWp","pan","wp",1],["pL","pan","L",1],["pl","pan","l",1],["pOr","pan","orient"],["pM","pan","margin",1],["pMod","pan","mod"],["cNom","client","nom"],["cPre","client","pre"],["cAdr","client","adr"],["cTel","client","tel"],["cMail","client","mail"],["refH",null,"refH",1]];
+function syncForm(){
+ for(const [id,g,k] of F){const el=$(id);if(el&&document.activeElement!==el)el.value=g?D[g][k]:D[k]}
+ for(const [id,k] of [["rHe","he"],["rHr","hr"],["rP","pitch"]])if(document.activeElement!==$(id))$(id).value=D.roof[k];
+ $("dAddr").value=document.activeElement===$("dAddr")?$("dAddr").value:D.site.addr;
+ if(document.activeElement!==$("cNat"))$("cNat").value=D.client.nat;
+ const K=simuKits();$("pKit").innerHTML=K.map((k,i)=>`<option value="${i}">${esc(k.nom)} – ${num(k.kwc,2)} kWc</option>`).join("")+`<option value="-1">Autre installation</option>`;$("pKit").value=String(D.pan.kit);
+}
+for(const [id,g,k,isNum] of F){const el=$(id);if(!el)continue;el.addEventListener("input",()=>{const v=isNum?parseFloat(el.value.replace(",",".")):el.value;if(isNum&&!isFinite(v))return;if(g)D[g][k]=v;else D[k]=v;refreshAll(true)})}
+$("rHe").oninput=()=>{const v=+$("rHe").value;if(v>0){D.roof.he=v;const M=model();if(M&&D.roof.hr>v)D.roof.pitch=Math.round(Math.atan((D.roof.hr-v)/M.run)/RAD);refreshAll(true)}};
+$("rHr").oninput=()=>{const v=+$("rHr").value;if(v>0){D.roof.hr=v;const M=model();if(M&&v>D.roof.he)D.roof.pitch=Math.round(Math.atan((v-D.roof.he)/M.run)/RAD);refreshAll(true)}};
+$("rP").oninput=()=>{const v=+$("rP").value;if(v>=0&&v<=60){D.roof.pitch=v;const M=model();if(M)D.roof.hr=+(D.roof.he+Math.tan(v*RAD)*M.run).toFixed(2);refreshAll(true)}};
+$("rRidge").onclick=()=>{D.roof.long=!D.roof.long;const M=model();if(M)D.roof.pitch=Math.round(Math.atan(Math.max(0,D.roof.hr-D.roof.he)/M.run)/RAD)||D.roof.pitch;refreshAll()};
+$("rSide").onclick=()=>{D.roof.side=D.roof.side?0:1;D.insPts=[];refreshAll()};
+$("pKit").onchange=()=>{D.pan.kit=+$("pKit").value;const k=simuKits()[D.pan.kit];if(k){D.pan.n=Math.round(k.kwc*1000/(D.pan.wp||660));D.elec.bKwh=k.bat;D.elec.oP=k.ond}refreshAll()};
+$("cNat").oninput=()=>{D.client.nat=$("cNat").value;D.client.natAuto=false;save()};
+$("cNatR").onclick=()=>{D.client.natAuto=true;refreshAll()};
+$("cNatC").onclick=()=>copy($("cNat").value);
+async function copy(t){try{await navigator.clipboard.writeText(t);toast("Texte copié.")}catch(e){const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();try{document.execCommand("copy");toast("Texte copié.")}catch(_){}a.remove()}}
+$("dFromSimu").onclick=()=>{const s=window.SIMU||{};if(s.client){const p=String(s.client).replace(/^famille\s+/i,"").trim().split(/\s+/);D.client.nom=p.pop()||"";D.client.pre=p.join(" ")}if(s.mail)D.client.mail=s.mail;if(s.kitIndex!=null&&s.kitIndex>=0){D.pan.kit=s.kitIndex;D.pan.n=Math.round((s.kwc||0)*1000/(D.pan.wp||660))||D.pan.n;const k=simuKits()[s.kitIndex];if(k){D.elec.bKwh=k.bat;D.elec.oP=k.ond}}if(!D.site.addr&&s.commune)$("dAddr").value=s.commune+" ";toast(s.client?"Client et kit repris du simulateur.":"Remplissez d'abord le simulateur.");refreshAll()};
+
+/* adresse */
+let gT;$("dAddr").addEventListener("input",()=>{clearTimeout(gT);const q=$("dAddr").value.trim();if(q.length<4){$("dSugg").hidden=true;return}gT=setTimeout(async()=>{const r=await geocode(q);$("dSugg").innerHTML=r.map((x,i)=>`<li><button type="button" data-i="${i}">${esc(x.label)}</button></li>`).join("");$("dSugg").hidden=!r.length;$("dSugg").onclick=e=>{const b=e.target.closest("button");if(!b)return;const x=r[+b.dataset.i];D.site=Object.assign(D.site,{addr:x.label,lat:x.lat,lon:x.lon,commune:x.city,cp:x.cp,insee:x.insee});$("dAddr").value=x.label;$("dSugg").hidden=true;if(map)map.setView([x.lat,x.lon],19);onParcel(x.lat,x.lon);onBati(x.lat,x.lon)}},350)});
+
+/* photos */
+function readImg(file,max=1800){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.85))};i.onerror=()=>res("");i.src=r.result};r.readAsDataURL(file)})}
+for(const [id,k] of [["phN","near"],["phF","far"],["phI","ins"],["facF","fac"]])$(id).onchange=async e=>{const f=e.target.files[0];if(!f)return;D.ph[k]=await readImg(f);if(k==="ins")D.insPts=[];if(k==="fac")D.facPts=[];refreshAll()};
+const imgCache={};
+function img(src){if(!src)return Promise.resolve(null);if(imgCache[src])return imgCache[src];return imgCache[src]=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+function cvPoint(c,e){const b=c.getBoundingClientRect();return[(e.clientX-b.left)*c.width/b.width,(e.clientY-b.top)*c.height/b.height]}
+/* homographie : 4 points source -> 4 points image */
+function homog(src,dst){const A=[],B=[];for(let i=0;i<4;i++){const [x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v)}
+ const n=8;for(let i=0;i<n;i++){let m=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];[B[i],B[m]]=[B[m],B[i]];for(let r=0;r<n;r++){if(r===i||!A[i][i])continue;const f=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];B[r]-=f*B[i]}}
+ const h=B.map((b,i)=>b/A[i][i]);return([x,y])=>{const w=h[6]*x+h[7]*y+1;return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w]}}
+function sideSign(M){const f=[-M.n[0],-M.n[1]],right=[f[1],-f[0]];return Math.sign(M.t[0]*right[0]+M.t[1]*right[1])||1}
+function drawPanelsOnPhoto(ctx,M,pts){
+ if(!M||pts.length<4)return;const s=sideSign(M),rl=M.type==="4"?M.ridgeLen:M.L;
+ const src=[[-s*M.L/2,0],[s*M.L/2,0],[s*rl/2,M.Ls],[-s*rl/2,M.Ls]];const H=homog(src,pts);
+ for(const q of M.panels){const P=[[q.u0,q.v0],[q.u1,q.v0],[q.u1,q.v1],[q.u0,q.v1]].map(H);
+  const g=ctx.createLinearGradient(P[3][0],P[3][1],P[1][0],P[1][1]);g.addColorStop(0,"#2a3b5e");g.addColorStop(.5,"#121c31");g.addColorStop(1,"#1d2c4a");
+  ctx.beginPath();P.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fillStyle=g;ctx.globalAlpha=.96;ctx.fill();ctx.globalAlpha=1;
+  ctx.strokeStyle="rgba(150,170,200,.35)";ctx.lineWidth=Math.max(.5,ctx.canvas.width/2400);
+  const cu=M.orient==="paysage"?12:6,cv=M.orient==="paysage"?6:12;
+  for(let i=1;i<cu;i++){const u=q.u0+(q.u1-q.u0)*i/cu;const a=H([u,q.v0]),b=H([u,q.v1]);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}
+  for(let i=1;i<cv;i++){const v=q.v0+(q.v1-q.v0)*i/cv;const a=H([q.u0,v]),b=H([q.u1,v]);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}
+  ctx.strokeStyle="#0a0f1a";ctx.lineWidth=Math.max(1,ctx.canvas.width/900);ctx.beginPath();P.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.stroke()}
+}
+async function drawIns(){const c=$("insC"),im=await img(D.ph.ins);c.hidden=!im;if(!im)return;c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);
+ const r=Math.max(6,c.width/150);D.insPts.forEach((p,i)=>{x.fillStyle="#ffc21a";x.beginPath();x.arc(p[0],p[1],r,0,7);x.fill();x.fillStyle="#000";x.font=`bold ${r*1.6}px sans-serif`;x.fillText(i+1,p[0]+r*1.2,p[1]-r)});
+ if(D.insPts.length===4)drawPanelsOnPhoto(x,model(),D.insPts);
+ $("insT").textContent=D.insPts.length<4?`Touchez le coin ${D.insPts.length+1} sur 4 : ${["égout gauche","égout droit","faîtage droit","faîtage gauche"][D.insPts.length]} du pan équipé.`:"Insertion prête. Les panneaux suivent le calepinage de l'étape 3."}
+$("insC").onclick=e=>{if(D.insPts.length>=4)return;D.insPts.push(cvPoint($("insC"),e));drawIns();save()};
+$("insR").onclick=()=>{D.insPts=[];drawIns();save()};
+let facRes=null;
+async function drawFac(){const c=$("facC"),im=await img(D.ph.fac);c.hidden=!im;if(!im)return;c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);
+ const r=Math.max(6,c.width/150),lab=["bas objet","haut objet","sol","égout","faîtage"];D.facPts.forEach((p,i)=>{x.fillStyle=i<2?"#4aa8ff":"#ffc21a";x.beginPath();x.arc(p[0],p[1],r,0,7);x.fill();x.fillStyle="#fff";x.strokeStyle="#000";x.lineWidth=3;x.font=`bold ${r*1.6}px sans-serif`;x.strokeText(lab[i],p[0]+r*1.3,p[1]);x.fillText(lab[i],p[0]+r*1.3,p[1])});
+ facRes=null;const P=D.facPts;if(P.length>=4){const k=(+D.refH||2.04)/Math.abs(P[1][1]-P[0][1]||1);const he=Math.abs(P[2][1]-P[3][1])*k,hr=P[4]?Math.abs(P[2][1]-P[4][1])*k:null;facRes={he,hr};$("facT").textContent=`Mesure : égout ≈ ${num(he,2)} m${hr?`, faîtage ≈ ${num(hr,2)} m`:""}. Précision de l'ordre de 10 %.`}else $("facT").textContent=`Point ${P.length+1} sur 5 : ${lab[P.length]}.`;
+ $("facA").disabled=!facRes}
+$("facC").onclick=e=>{if(D.facPts.length>=5)return;D.facPts.push(cvPoint($("facC"),e));drawFac();save()};
+$("facR").onclick=()=>{D.facPts=[];drawFac();save()};
+$("facA").onclick=()=>{if(!facRes)return;D.roof.he=+facRes.he.toFixed(2);const M=model();if(facRes.hr&&facRes.hr>facRes.he){D.roof.hr=+facRes.hr.toFixed(2);if(M)D.roof.pitch=Math.round(Math.atan((D.roof.hr-D.roof.he)/M.run)/RAD)}D.roof.src="Hauteurs mesurées sur photo de façade.";refreshAll()};
+
+/* ---------- prise de vue guidée ---------- */
+const CAM={
+ near:{t:"DPC7 – photo de près",tip:"Depuis la rue, à 10-20 m : toute la maison dans le cadre, toit bien visible, téléphone à l'horizontale.",g:"frame"},
+ far:{t:"DPC8 – photo de loin",tip:"Reculez (50 m ou plus) : la maison au centre, avec les maisons et la végétation autour.",g:"center"},
+ ins:{t:"DPC6 – photo du toit",tip:"Face au pan qui recevra les panneaux, tout le pan dans le cadre, rives et faîtage visibles.",g:"roof"},
+ fac:{t:"Photo de façade pour les hauteurs",tip:"Bien en face du mur, téléphone droit (vertical), une porte entière visible, du sol au faîtage.",g:"fac"}};
+let camK=null,stream=null,camShotData=null,camMeta=null,ori={roll:null,pitch:null,head:null},qT=null,geo=null;
+function camGuide(){const g=CAM[camK].g,lv=ori.roll==null?"":`<line x1="140" y1="150" x2="260" y2="150" stroke="${Math.abs(ori.roll)<2.5?"#5cff5c":"#ffc21a"}" stroke-width="3" transform="rotate(${-(ori.roll||0)} 200 150)"/><circle cx="200" cy="150" r="4" fill="none" stroke="#fff"/>`;
+ const thirds='<g stroke="rgba(255,255,255,.35)" stroke-width="1"><line x1="133" y1="0" x2="133" y2="300"/><line x1="267" y1="0" x2="267" y2="300"/><line x1="0" y1="100" x2="400" y2="100"/><line x1="0" y1="200" x2="400" y2="200"/></g>';
+ const G={frame:'<rect x="40" y="45" width="320" height="215" fill="none" stroke="#ffc21a" stroke-width="2" stroke-dasharray="8 6"/><text x="200" y="38" fill="#ffc21a" font-size="13" text-anchor="middle">toute la maison ici</text>',
+  center:'<rect x="150" y="105" width="100" height="90" fill="none" stroke="#ffc21a" stroke-width="2" stroke-dasharray="6 5"/><text x="200" y="98" fill="#ffc21a" font-size="13" text-anchor="middle">la maison</text>',
+  roof:'<polygon points="60,230 340,230 300,90 100,90" fill="none" stroke="#ffc21a" stroke-width="2" stroke-dasharray="8 6"/><text x="200" y="82" fill="#ffc21a" font-size="13" text-anchor="middle">faîtage</text><text x="200" y="250" fill="#ffc21a" font-size="13" text-anchor="middle">égout (bas du toit)</text>',
+  fac:'<line x1="40" y1="270" x2="360" y2="270" stroke="#ffc21a" stroke-width="2"/><text x="200" y="290" fill="#ffc21a" font-size="13" text-anchor="middle">sol</text><rect x="175" y="180" width="40" height="90" fill="none" stroke="#4aa8ff" stroke-width="2"/><text x="195" y="174" fill="#4aa8ff" font-size="12" text-anchor="middle">porte</text>'};
+ $("camO").innerHTML=thirds+G[g]+lv}
+function onOri(e){ori.roll=e.gamma!=null?(screen.orientation&&Math.abs(screen.orientation.angle)===90?e.beta*Math.sign(screen.orientation.angle):e.gamma):null;ori.pitch=e.beta;
+ if(e.webkitCompassHeading!=null)ori.head=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)ori.head=(360-e.alpha+(screen.orientation?.angle||0))%360;if(camK&&!camShotData)camGuide()}
+function quality(src,w,h){const c=document.createElement("canvas"),k=Math.min(1,240/Math.max(w,h));c.width=Math.max(8,Math.round(w*k));c.height=Math.max(8,Math.round(h*k));const x=c.getContext("2d");x.drawImage(src,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data,W=c.width,H=c.height,g=new Float32Array(W*H);let sum=0;
+ for(let i=0;i<W*H;i++){g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];sum+=g[i]}let m=0,s2=0,n=0;for(let y=1;y<H-1;y++)for(let x2=1;x2<W-1;x2++){const i=y*W+x2,l=4*g[i]-g[i-1]-g[i+1]-g[i-W]-g[i+W];m+=l;s2+=l*l;n++}
+ const mean=sum/(W*H),sharp=s2/n-(m/n)**2;return{mean,sharp}}
+function qBadges(q){const b=[];const tag=(ok,t)=>`<span class="tag ${ok?"ok":"no"}">${t}</span>`;
+ b.push(q.mean<55?tag(0,"Trop sombre"):q.mean>215?tag(0,"Trop clair / contre-jour"):tag(1,"Lumière correcte"));
+ b.push(q.sharp<60?tag(0,"Floue : tenez le téléphone immobile"):tag(1,"Nette"));
+ if(ori.roll!=null)b.push(Math.abs(ori.roll)<2.5?tag(1,"De niveau"):tag(0,`Penchée de ${Math.round(Math.abs(ori.roll))}°`));
+ if(camK==="fac"&&ori.pitch!=null)b.push(Math.abs(ori.pitch-90)<8?tag(1,"Téléphone droit"):tag(0,"Redressez le téléphone (vertical)"));
+ if(camK==="near"||camK==="far")b.push(geo?tag(1,`GPS ± ${Math.round(geo.acc)} m`):`<span class="tag guess">GPS en attente</span>`);
+ $("camQ").innerHTML=b.join(" ");return!(q.mean<55||q.mean>215||q.sharp<60)}
+async function openCam(k){camK=k;camShotData=null;camMeta=null;geo=null;const C=CAM[k];$("camT").textContent=C.t;$("camTip").textContent=C.tip;$("camSt").textContent="";$("camP").hidden=true;$("camShot").hidden=false;$("camKeep").hidden=$("camRe").hidden=true;$("camQ").innerHTML="";$("cam").showModal();camGuide();
+ try{if(typeof DeviceOrientationEvent!=="undefined"&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
+ addEventListener("deviceorientationabsolute",onOri);addEventListener("deviceorientation",onOri);
+ if((k==="near"||k==="far")&&navigator.geolocation)navigator.geolocation.watchPosition?(geo=null,camGeoW=navigator.geolocation.watchPosition(p=>{geo={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy}},()=>{},{enableHighAccuracy:true,maximumAge:5000})):0;
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:2560},height:{ideal:1920}},audio:false});$("camV").srcObject=stream;
+  clearInterval(qT);qT=setInterval(()=>{const v=$("camV");if(v.videoWidth&&!camShotData)qBadges(quality(v,v.videoWidth,v.videoHeight))},700)}
+ catch(e){$("camSt").textContent="Caméra non accessible dans le navigateur : utilisez « Utiliser l'appareil du téléphone ».";$("camShot").hidden=true}}
+let camGeoW=null;
+function closeCam(){clearInterval(qT);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;removeEventListener("deviceorientationabsolute",onOri);removeEventListener("deviceorientation",onOri);if(camGeoW!=null&&navigator.geolocation)navigator.geolocation.clearWatch(camGeoW);camGeoW=null;camK=null;if($("cam").open)$("cam").close()}
+$("camX").onclick=closeCam;$("cam").addEventListener("close",()=>{if(camK)closeCam()});
+document.querySelectorAll("[data-cam]").forEach(b=>b.onclick=()=>openCam(b.dataset.cam));
+function showShot(data,w,h,src){camShotData=data;camMeta={geo,head:ori.head,roll:ori.roll};$("camP").src=data;$("camP").hidden=false;$("camO").innerHTML="";$("camShot").hidden=true;$("camKeep").hidden=$("camRe").hidden=false;
+ const ok=qBadges(quality(src,w,h));$("camSt").textContent=ok?"Photo correcte. Gardez-la ou reprenez-la.":"Défaut détecté : mieux vaut reprendre la photo."}
+$("camShot").onclick=()=>{const v=$("camV");if(!v.videoWidth)return;const k=Math.min(1,1800/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement("canvas");c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext("2d").drawImage(v,0,0,c.width,c.height);showShot(c.toDataURL("image/jpeg",.86),c.width,c.height,c)};
+$("camFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;const d=await readImg(f);const i=await img(d);if(i)showShot(d,i.width,i.height,i);e.target.value=""};
+$("camRe").onclick=()=>{camShotData=null;$("camP").hidden=true;$("camShot").hidden=!stream;$("camKeep").hidden=$("camRe").hidden=true;$("camSt").textContent="";camGuide()};
+$("camKeep").onclick=()=>{const k=camK;D.ph[k]=camShotData;if(k==="ins")D.insPts=[];if(k==="fac")D.facPts=[];
+ let msg="Photo enregistrée.";if((k==="near"||k==="far")&&camMeta?.geo){D.views[k]={lat:camMeta.geo.lat,lon:camMeta.geo.lon,az:camMeta.head??(D.views[k]?.az||0),auto:true};msg+=camMeta.head!=null?" Point de vue placé sur la carte (GPS et boussole), à vérifier.":" Position GPS placée ; touchez la direction sur la carte (mode Vue) si besoin."}
+ if(k==="ins")msg+=" Touchez maintenant les 4 coins du pan sur la photo.";if(k==="fac")msg+=" Touchez maintenant les 5 points de mesure.";
+ closeCam();toast(msg);setMapT(msg);refreshAll();if(k==="fac")document.querySelector("#facC").closest("details").open=true}
+
+/* ---------- textes ---------- */
+function natText(M){
+ const P=D.pan;if(!M)return"Installation de panneaux photovoltaïques en surimposition sur la toiture existante de la maison d'habitation.";
+ return`Installation de ${M.panels.length} panneaux solaires photovoltaïques (${num(M.kwc,2)} kWc) en surimposition, parallèles au plan de la toiture existante, sur le pan orienté ${dirName(M.az)} (pente ${num(D.roof.pitch)}°). Surface de capteurs : ${num(M.surf,1)} m². Panneaux noirs à cadre noir, non réfléchissants. Production destinée à l'autoconsommation, avec stockage par batterie. Pas de création de surface de plancher, pas de modification du volume ni de la hauteur du bâtiment (faîtage inchangé à ${num(D.roof.hr,2)} m).`}
+function addrLine(){return D.site.addr||D.site.commune||""}
+function parcelRef(){const p=D.parcel;return p?`Section ${p.section} n° ${String(p.numero).replace(/^0+/,"")}${p.pre?` (préfixe ${p.pre})`:""}`:""}
+
+/* ---------- rafraîchissement ---------- */
+function refreshAll(keepForm){
+ const M=model();
+ if(D.client.natAuto)D.client.nat=natText(M);
+ if(!keepForm){syncForm();syncBind()}else{if(document.activeElement!==$("cNat"))$("cNat").value=D.client.nat;for(const [id,k] of [["rHe","he"],["rHr","hr"],["rP","pitch"]])if(document.activeElement!==$(id))$(id).value=D.roof[k]}
+ const p=D.parcel;$("dParcel").innerHTML=p?`<b>Parcelle ${esc(parcelRef())}</b>, ${esc(p.commune||"")} (${esc(p.insee||"")}), ${num(p.contenance)} m².`:"Choisissez l'adresse ou touchez la maison : la parcelle cadastrale s'affichera ici.";
+ const u=D.urba;$("dUrba").hidden=!u;if(u){const prot=u.sup.length>0;$("dUrba").className=prot?"warnb":"info";$("dUrba").innerHTML=`${u.zone?`<b>PLU :</b> zone ${esc(u.zone)}<br>`:u.ok?"Pas de zone PLU publiée sur le Géoportail de l'urbanisme pour ce point.<br>":"Géoportail de l'urbanisme injoignable.<br>"}${prot?`<b>Secteur protégé :</b> ${esc(u.sup.join(", "))}. Avis de l'Architecte des Bâtiments de France : délai d'instruction 2 mois, DPC6 à DPC8 et notice DPC11 obligatoires.`:"Aucune servitude de protection du patrimoine trouvée (monument historique, site). Délai d'instruction : 1 mois."}`}
+ $("dBati").innerHTML=D.bati?`<b>${esc(D.bati.src)}</b> : emprise ${M?num(M.L,1)+" × "+num(M.W,1)+" m":""}, ${num(area(M?M.R:[]),0)} m² au sol.${D.bati.prop?.mat?" Toiture : "+esc(D.bati.prop.mat)+".":""}`:"Aucun bâtiment sélectionné.";
+ $("rInfo").innerHTML=M?`Faîtage ${num(M.ridgeLen,1)} m. Pan équipé orienté <b>${dirName(M.az)}</b> (${Math.round(M.az)}°), rampant ${num(M.Ls,2)} m.`:"Sélectionnez d'abord la maison.";
+ $("rSrc").textContent=D.roof.src||"";
+ if(M){const ok=M.panels.length>=Math.round(+D.pan.n||0);$("pInfo").className=ok?"okb":"warnb";$("pInfo").innerHTML=ok?`<b>${M.panels.length} panneaux</b> placés en ${M.orient} sur le pan ${dirName(M.az)} : ${num(M.kwc,2)} kWc, ${num(M.surf,1)} m². Il en tiendrait ${M.max} au maximum.`:`Seulement <b>${M.panels.length} panneaux</b> tiennent sur ce pan (sur ${Math.round(D.pan.n)} demandés). Essayez l'autre pan ou une marge plus faible.`}else $("pInfo").textContent="Le calepinage s'affichera dès que la maison est choisie.";
+ drawMap();drawIns();drawFac();save();
+ clearTimeout(refreshAll.t);refreshAll.t=setTimeout(()=>{if(!$("v-dp").hidden)buildDP();if(!$("v-adm").hidden)buildAdm()},600);
+}
+
+/* ---------- rendu des cartes statiques (pièces) ---------- */
+const wp0=(lat,lon)=>{const r=lat*RAD;return[(lon+180)/360*256,(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*256]};
+function loadTile(src){return new Promise(r=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+async function renderMap(c,lat,lon,mpp,layers){
+ const x=c.getContext("2d"),W=c.width,H=c.height;x.fillStyle="#e9edf2";x.fillRect(0,0,W,H);
+ const m0=156543.034*Math.cos(lat*RAD),S0=m0/mpp*1,[cx,cy]=wp0(lat,lon);
+ for(const {k,a=1} of layers){const Ly=LAY[k];let z=Math.max(1,Math.min(Ly.z,Math.ceil(Math.log2(m0/mpp))));const n=2**z,sc=S0/n;
+  const x0=(cx*n-W/2/sc)/256,x1=(cx*n+W/2/sc)/256,y0=(cy*n-H/2/sc)/256,y1=(cy*n+H/2/sc)/256,jobs=[];
+  for(let tx=Math.floor(x0);tx<=Math.floor(x1);tx++)for(let ty=Math.floor(y0);ty<=Math.floor(y1);ty++)jobs.push((async()=>{let im=await loadTile(Ly.u(z,tx,ty));if(!im&&Ly.fb)im=await loadTile(LAY[Ly.fb].u(Math.min(z,LAY[Ly.fb].z),tx,ty));return{im,tx,ty}})());
+  const T=await Promise.all(jobs);x.globalAlpha=a;x.imageSmoothingQuality="high";
+  for(const {im,tx,ty} of T)if(im)x.drawImage(im,(tx*256-cx*n)*sc+W/2,(ty*256-cy*n)*sc+H/2,256*sc+.6,256*sc+.6);x.globalAlpha=1}
+ return([lo,la])=>{const [a,b]=wp0(la,lo);return[(a-cx)*S0+W/2,(b-cy)*S0+H/2]};
+}
+function poly(x,P,st,fill,lw=2,dash=[]){if(!P.length)return;x.beginPath();P.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();if(fill){x.fillStyle=fill;x.fill()}if(st){x.setLineDash(dash);x.strokeStyle=st;x.lineWidth=lw;x.stroke();x.setLineDash([])}}
+function north(x,X,Y,s){x.save();x.translate(X,Y);x.fillStyle="#fff";x.strokeStyle="#000";x.lineWidth=2;x.beginPath();x.arc(0,0,s*1.2,0,7);x.globalAlpha=.85;x.fill();x.globalAlpha=1;x.beginPath();x.moveTo(0,-s);x.lineTo(s*.45,s*.6);x.lineTo(0,s*.3);x.lineTo(-s*.45,s*.6);x.closePath();x.fillStyle="#173b78";x.fill();x.fillStyle="#000";x.font=`bold ${s*.7}px sans-serif`;x.textAlign="center";x.fillText("N",0,-s*1.35+2);x.restore()}
+function scalebar(x,mpp,X,Y){const nice=[1,2,5,10,20,25,50,100,200,250,500,1000,2000];const tgt=x.canvas.width*.18*mpp;const L=nice.reduce((a,b)=>Math.abs(b-tgt)<Math.abs(a-tgt)?b:a);const px=L/mpp;
+ x.fillStyle="rgba(255,255,255,.9)";x.fillRect(X-8,Y-26,px+16+60,40);x.fillStyle="#000";x.fillRect(X,Y,px,6);x.fillStyle="#fff";x.fillRect(X+px/2,Y+1,px/2-1,4);x.strokeStyle="#000";x.strokeRect(X,Y,px,6);x.fillStyle="#000";x.font="bold 18px sans-serif";x.textAlign="left";x.fillText("0",X-4,Y-6);x.fillText(L>=1000?L/1000+" km":L+" m",X+px-10,Y-6)}
+function arrowView(x,pr,v,len,lab){const a=pr([v.lon,v.lat]),b=[a[0]+Math.sin(v.az*RAD)*len,a[1]-Math.cos(v.az*RAD)*len];x.strokeStyle="#ffc21a";x.fillStyle="#ffc21a";x.lineWidth=5;x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke();const an=Math.atan2(b[1]-a[1],b[0]-a[0]);x.beginPath();x.moveTo(...b);x.lineTo(b[0]-18*Math.cos(an-.45),b[1]-18*Math.sin(an-.45));x.lineTo(b[0]-18*Math.cos(an+.45),b[1]-18*Math.sin(an+.45));x.fill();x.beginPath();x.arc(a[0],a[1],9,0,7);x.fillStyle="#173b78";x.fill();x.strokeStyle="#ffc21a";x.lineWidth=3;x.stroke();x.font="bold 22px sans-serif";x.fillStyle="#fff";x.strokeStyle="#000";x.lineWidth=4;x.strokeText(lab,a[0]+12,a[1]+24);x.fillText(lab,a[0]+12,a[1]+24)}
+const PXMM=7;
+function mkCanvas(wmm,hmm){const c=document.createElement("canvas");c.width=Math.round(wmm*PXMM);c.height=Math.round(hmm*PXMM);c.style.width=wmm+"mm";c.style.height=hmm+"mm";return c}
+const pickScale=(extM,mm,list)=>list.find(s=>extM*1000/s<=mm)||list[list.length-1];
+
+/* ---------- SVG à l'échelle ---------- */
+const fixF=b=>b.replace(/font-size="([\d.e-]+)"/g,'style="font-size:$1px"').replace(/font-weight="(\d+)"/g,'font-weight="$1" class="fw$1"');
+function svgEl(scale,vb,body){body=fixF(body);return`<svg class="pl" xmlns="http://www.w3.org/2000/svg" style="width:${(vb[2]*1000/scale).toFixed(1)}mm;height:${(vb[3]*1000/scale).toFixed(1)}mm" viewBox="${vb.map(v=>(+v).toFixed(3)).join(" ")}">${body}</svg>`}
+function dimH(x1,x2,y,lab,f,up=1){const t=f*2.2;return`<g stroke="#333" stroke-width="${f*.25}"><line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/><line x1="${x1}" y1="${y-t/2}" x2="${x1}" y2="${y+t/2}"/><line x1="${x2}" y1="${y-t/2}" x2="${x2}" y2="${y+t/2}"/></g><text x="${(x1+x2)/2}" y="${y-up*f*1.2}" font-size="${f*3}" text-anchor="middle" fill="#111">${lab}</text>`}
+function dimV(x,y1,y2,lab,f,side=1){const t=f*2.2;return`<g stroke="#333" stroke-width="${f*.25}"><line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}"/><line x1="${x-t/2}" y1="${y1}" x2="${x+t/2}" y2="${y1}"/><line x1="${x-t/2}" y1="${y2}" x2="${x+t/2}" y2="${y2}"/></g><text x="${x+side*f*1.5}" y="${(y1+y2)/2+f}" font-size="${f*3}" text-anchor="${side>0?"start":"end"}" fill="#111">${lab}</text>`}
+/* plan de toiture vu de dessus, repère local : axe x = faîtage, axe y = vers le pan équipé (bas de page = égout du pan équipé) */
+function roofPlanSVG(M,withPanels,scale){
+ const f=scale/1000,ext=[M.L/2+f*14,M.W/2+f*12];
+ const rt=[-M.n[1],M.n[0]],loc=p=>{const d=[p[0]-M.C[0],p[1]-M.C[1]];return[d[0]*rt[0]+d[1]*rt[1],(d[0]*M.n[0]+d[1]*M.n[1])]};
+ const pts=P=>P.map(p=>loc(p).map(v=>v.toFixed(3)).join(",")).join(" ");
+ let b=`<polygon points="${pts(M.rect)}" fill="#e8e3da" stroke="#222" stroke-width="${f*.5}"/>`;
+ for(const r of M.ridges)b+=`<polyline points="${pts(r)}" fill="none" stroke="#222" stroke-width="${f*.35}"/>`;
+ if(withPanels)for(const q of M.panels)b+=`<polygon points="${pts(panelPoly(M,q))}" fill="#1b2a48" stroke="#9fb3d1" stroke-width="${f*.2}"/>`;
+ b+=dimH(-M.L/2,M.L/2,-M.W/2-f*6,num(M.L,2)+" m",f)+dimV(M.L/2+f*6,-M.W/2,M.W/2,num(M.W,2)+" m",f);
+ const sl=M.type==="1"?[-M.W/2+f*2,M.W/2-f*2]:[f*2,M.W/2-f*2],ax0=-M.L/2-f*4;
+ b+=`<line x1="${ax0}" y1="${sl[0]}" x2="${ax0}" y2="${sl[1]}" stroke="#c0392b" stroke-width="${f*.5}" marker-end="url(#ar${scale})"/><text x="${ax0-f*1.5}" y="${(sl[0]+sl[1])/2}" font-size="${f*2.8}" fill="#c0392b" text-anchor="end">${num(D.roof.pitch)}°</text>`;
+ const na=Math.atan2(M.n[0],M.n[1]),nx=-Math.sin(-(Math.atan2(M.t[1],M.t[0]))+Math.PI/2);/* flèche nord dans le repère local */
+ const Nl=[rt[1],M.n[1]];const ax=-ext[0]+f*8,ay=-ext[1]+f*16;
+ b+=`<g transform="translate(${ax},${ay})"><line x1="${-Nl[0]*f*5}" y1="${-Nl[1]*f*5}" x2="${Nl[0]*f*5}" y2="${Nl[1]*f*5}" stroke="#173b78" stroke-width="${f*.6}" marker-end="url(#ar${scale})"/><text x="${Nl[0]*f*8}" y="${Nl[1]*f*8+f}" font-size="${f*3.2}" font-weight="700" text-anchor="middle" fill="#173b78">N</text></g>`;
+ const defs=`<defs><marker id="ar${scale}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#c0392b"/></marker></defs>`;
+ /* y vers le bas = vers l'égout du pan équipé : on inverse l'axe n */
+ return svgEl(scale,[-ext[0],-ext[1],ext[0]*2,ext[1]*2],defs+b);
+}
+function coupeSVG(M,scale){
+ const f=scale/1000,he=+D.roof.he,hr=+D.roof.hr,W=M.W,x0=-W/2-f*34,x1=W/2+f*34,top=hr+f*14,bot=-f*10;
+ const Y=h=>(-h).toFixed(3);let b="";
+ b+=`<rect x="${x0}" y="0" width="${x1-x0}" height="${f*10}" fill="#d9cdb5"/><line x1="${x0}" y1="0" x2="${x1}" y2="0" stroke="#5a4a2a" stroke-width="${f*.5}"/><text x="${x0+f*2}" y="${f*5}" font-size="${f*3}" fill="#5a4a2a">Terrain naturel (inchangé)</text>`;
+ b+=`<rect x="${-W/2}" y="${Y(he)}" width="${W}" height="${he}" fill="#f3efe7" stroke="#222" stroke-width="${f*.5}"/>`;
+ const roof=M.type==="1"?[[-W/2,hr],[W/2,he]]:[[-W/2,he],[0,hr],[W/2,he]];
+ const ov=0.5;const ext=M.type==="1"?[[-W/2-ov*Math.cos(M.p),hr+ov*Math.sin(M.p)],[W/2+ov*Math.cos(M.p),he-ov*Math.sin(M.p)]]:[[-W/2-ov*Math.cos(M.p),he-ov*Math.sin(M.p)],[0,hr],[W/2+ov*Math.cos(M.p),he-ov*Math.sin(M.p)]];
+ b+=`<polygon points="${[...roof,...(M.type==="1"?[]:[])].map(p=>p[0]+","+Y(p[1])).join(" ")}" fill="#e8e3da" stroke="none"/><polyline points="${ext.map(p=>p[0]+","+Y(p[1])).join(" ")}" fill="none" stroke="#222" stroke-width="${f*.9}"/>`;
+ if(M.panels.length){const vs=M.panels.map(q=>q.v0),ve=M.panels.map(q=>q.v1),v0=Math.min(...vs),v1=Math.max(...ve),o=0.12,cp=Math.cos(M.p),sp=Math.sin(M.p);
+  const P=v=>[W/2-v*cp-o*sp,he+v*sp+o*cp];const a=P(v0),c=P(v1);b+=`<line x1="${a[0]}" y1="${Y(a[1])}" x2="${c[0]}" y2="${Y(c[1])}" stroke="#13213d" stroke-width="${f*2.2}"/><text x="${(a[0]+c[0])/2+sp*f*8}" y="${Y((a[1]+c[1])/2+cp*f*8)}" font-size="${f*3}" fill="#13213d">Panneaux (≈ 12 cm)</text>`}
+ b+=dimV(-W/2-f*8,0,-he,"Égout "+num(he,2)+" m",f,-1)+dimV(W/2+f*8,0,-hr,"Faîtage "+num(hr,2)+" m",f,1)+dimH(-W/2,W/2,f*8.5,num(W,2)+" m",f,-1);
+ b+=`<line x1="${-f*3}" y1="${Y(hr)}" x2="${f*3}" y2="${Y(hr)}" stroke="#c0392b" stroke-width="${f*.3}"/><text x="0" y="${Y(hr+f*4)}" font-size="${f*3}" text-anchor="middle" fill="#c0392b">Hauteur inchangée</text>`;
+ b+=`<text x="${W/4}" y="${Y(he+(hr-he)/2-f*4)}" font-size="${f*3}" fill="#c0392b">${num(D.roof.pitch)}°</text>`;
+ return svgEl(scale,[x0,-top,x1-x0,top-bot],b);
+}
+function facadeSVG(M,withPanels,scale){
+ const f=scale/1000,he=+D.roof.he,hr=+D.roof.hr,L=M.L,s=sideSign(M),Y=h=>(-h).toFixed(3),rl=M.type==="4"?M.ridgeLen:L;
+ let b=`<line x1="${-L/2-f*10}" y1="0" x2="${L/2+f*10}" y2="0" stroke="#5a4a2a" stroke-width="${f*.6}"/><rect x="${-L/2}" y="${Y(he)}" width="${L}" height="${he}" fill="#f3efe7" stroke="#222" stroke-width="${f*.4}"/>`;
+ b+=`<polygon points="${-L/2},${Y(he)} ${L/2},${Y(he)} ${rl/2},${Y(hr)} ${-rl/2},${Y(hr)}" fill="#c9c2b4" stroke="#222" stroke-width="${f*.4}"/>`;
+ if(withPanels)for(const q of M.panels){const u0=s*q.u0,u1=s*q.u1,a=he+q.v0*Math.sin(M.p),c=he+q.v1*Math.sin(M.p);b+=`<rect x="${Math.min(u0,u1)}" y="${Y(c)}" width="${Math.abs(u1-u0)}" height="${c-a}" fill="#1b2a48" stroke="#9fb3d1" stroke-width="${f*.2}"/>`}
+ b+=dimV(L/2+f*5,0,-he,num(he,2)+" m",f)+dimV(-L/2-f*5,0,-hr,num(hr,2)+" m",f,-1);
+ return svgEl(scale,[-L/2-f*16,-hr-f*6,L+f*32,hr+f*10],b);
+}
+
+/* ---------- pièces DP ---------- */
+function cart(code,title,ech){const p=D.parcel;return`<div class="cart"><div>${LOGO?`<img src="${LOGO}" alt="SunTech Energy">`:"<b>SunTech</b>"}</div><div><b>Projet :</b> installation photovoltaïque en toiture<br><b>Déclarant :</b> ${esc([D.client.pre,D.client.nom].join(" ").trim()||"—")}<br><b>Adresse :</b> ${esc(addrLine()||"—")}</div><div><b>Parcelle :</b> ${esc(parcelRef()||"—")}${p?` (${num(p.contenance)} m²)`:""}<br><b>Pièce :</b> ${code} – ${esc(title)}<br><b>Échelle :</b> ${esc(ech)}</div><div><b>Date :</b> ${today()}<br><b>Établi par :</b><br>${esc(D.inst.rs||"SunTech Energy SAS")}</div></div>`}
+const sheet=(code,title,body,ech="—",cls="")=>`<section class="sheet"><h2>${esc(title)}<small>${code}</small></h2><div class="bd ${cls}">${body}</div>${cart(code,title,ech)}</section>`;
+const DP_LIST=[["dpc1","DPC1 Plan de situation"],["dpc2","DPC2 Plan de masse"],["dpc3","DPC3 Coupe"],["dpc4","DPC4 Façades et toitures"],["dpc6","DPC6 Insertion"],["dpc7","DPC7 Photo proche"],["dpc8","DPC8 Photo lointaine"],["notice","Notice descriptive"],["cerfa","Aide au Cerfa 16702"]];
+$("dChecks").innerHTML=DP_LIST.map(([k,l])=>`<label class="chk"><input type="checkbox" id="ds_${k}">${esc(l)}</label>`).join("");
+DP_LIST.forEach(([k])=>{$("ds_"+k).checked=D.dSheets[k]!==false;$("ds_"+k).onchange=e=>{D.dSheets[k]=e.target.checked;save();buildDP()}});
+let buildN=0;
+async function buildDP(){
+ const my=++buildN,M=model(),out=$("dSheets");
+ if(!M){out.innerHTML="";$("dState").textContent="Choisissez la maison sur la carte pour générer les pièces.";return}
+ $("dState").textContent="Préparation des plans…";
+ const parts=[];const holders={};
+ const add=(k,html)=>{if(D.dSheets[k]!==false)parts.push(html)};
+ const prot=D.urba?.sup?.length>0;
+ add("dpc1",sheet("DPC1","Plan de situation",`<h3>Situation dans la commune</h3><div data-c="s1"></div><span class="cap">Fond Plan IGN – échelle 1/25 000</span><h3>Situation du terrain et points de prise de vue</h3><div data-c="s2"></div><span class="cap">Vue aérienne IGN et cadastre – échelle 1/2 000. Flèches jaunes : angles de prise de vue des photos DPC7 et DPC8.</span>`,"1/25 000 et 1/2 000"));
+ /* plan de masse */
+ let ext=[M.L,M.W];if(D.parcel?.ring?.length){const R=D.parcel.ring.map(p=>toXY(p));const xs=R.map(p=>p[0]-M.C[0]),ys=R.map(p=>p[1]-M.C[1]);ext=[Math.min(120,2*Math.max(...xs.map(Math.abs))),Math.min(120,2*Math.max(...ys.map(Math.abs)))]}
+ const ext2=Math.max(ext[0]+8,ext[1]*186/215+8,M.L+16),pmScale=pickScale(ext2,186,[100,200,250,500,1000]);
+ add("dpc2",sheet("DPC2","Plan de masse",`<div data-c="pm"></div><p style="font-size:9.5pt;width:186mm">Le projet consiste à poser ${M.panels.length} panneaux photovoltaïques en surimposition sur le pan ${dirName(M.az)} de la toiture existante (zone bleu foncé). <b>Aucune modification de l'emprise au sol, du volume ni de la hauteur</b> du bâtiment. Limites de parcelle en jaune pointillé, bâtiment existant en blanc, faîtage en rouge.</p>`,"1/"+pmScale));
+ const cScale=[50,75,100,125,150,200,250].find(sc=>M.W*1000/sc+68<=186&&(+D.roof.hr)*1000/sc+24<=150)||250;
+ add("dpc3",sheet("DPC3","Plan en coupe",`${coupeSVG(M,cScale)}<span class="cap">Coupe transversale perpendiculaire au faîtage – échelle 1/${cScale}</span><p style="width:186mm">Le profil du terrain n'est pas modifié. Les panneaux sont posés parallèlement au plan de la toiture, à environ 12 cm de la couverture, sans dépasser le faîtage ni les rives. La hauteur du bâtiment reste de ${num(D.roof.hr,2)} m au faîtage et ${num(D.roof.he,2)} m à l'égout.</p>`,"1/"+cScale));
+ const rs=[50,75,100,125,150,200,250,300,400].find(sc=>M.L*1000/sc+32<=88&&M.W*1000/sc+24<=95&&(+D.roof.hr)*1000/sc+16<=70)||400;
+ add("dpc4",sheet("DPC4","Plan des toitures et des façades",`<h3>Plan de toiture</h3><div class="row2"><div>${roofPlanSVG(M,false,rs)}<span class="cap">État actuel</span></div><div>${roofPlanSVG(M,true,rs)}<span class="cap">État projeté</span></div></div><h3>Façade côté panneaux (${dirName(M.az)})</h3><div class="row2"><div>${facadeSVG(M,false,rs)}<span class="cap">État actuel</span></div><div>${facadeSVG(M,true,rs)}<span class="cap">État projeté</span></div></div><table><tr><th>Panneaux</th><td>${M.panels.length} × ${num(D.pan.wp)} Wc = ${num(M.kwc,2)} kWc${D.pan.mod?" – "+esc(D.pan.mod):""}</td></tr><tr><th>Dimensions d'un panneau</th><td>${num(D.pan.L*1000)} × ${num(D.pan.l*1000)} mm, pose ${M.orient}</td></tr><tr><th>Surface de capteurs</th><td>${num(M.surf,1)} m²</td></tr><tr><th>Toiture</th><td>${esc(D.roof.cover)}, ${({"2":"2 pans","4":"4 pans","1":"monopente"})[M.type]}, pente ${num(D.roof.pitch)}°, pan ${dirName(M.az)} (${Math.round(M.az)}°)</td></tr><tr><th>Aspect</th><td>Panneaux noirs, cadre noir, verre anti-reflet, surimposition parallèle à la couverture</td></tr></table>`,"1/"+rs,"l"));
+ if(D.dSheets.dpc6!==false)parts.push(sheet("DPC6","Document graphique d'insertion",D.ph.ins&&D.insPts.length===4?`<h3>Avant</h3><div data-c="insA"></div><h3>Après travaux</h3><div data-c="insB"></div><span class="cap">Photomontage réalisé à partir du calepinage réel (${M.panels.length} panneaux).</span>`:`<p class="warnb" style="width:100%">Ajoutez la photo d'insertion et placez les 4 coins du pan (étape 4).</p>`));
+ const ph=(k,code,t,txt)=>{if(D.dSheets[k]===false)return;const v=D.views[k==="dpc7"?"near":"far"],src=D.ph[k==="dpc7"?"near":"far"];parts.push(sheet(code,t,src?`<img class="photo" src="${src}" alt="${esc(t)}"><p style="width:100%">${txt}${v?` Prise de vue orientée ${dirName(v.az)}, repérée sur le plan DPC1.`:" <b>Point de vue à placer sur la carte.</b>"}</p>`:`<p class="warnb" style="width:100%">Photo manquante (étape 4).</p>`))};
+ ph("dpc7","DPC7","Photographie de l'environnement proche","Vue de la maison et de la toiture concernée depuis l'espace public proche.");
+ ph("dpc8","DPC8","Photographie de l'environnement lointain","Vue situant la maison dans le paysage environnant.");
+ add("notice",sheet(prot?"DPC11":"Notice","Notice descriptive du projet",`<table>
+<tr><th>Terrain</th><td>${esc(addrLine())}<br>${esc(parcelRef())}${D.parcel?`, ${num(D.parcel.contenance)} m²`:""}${D.urba?.zone?`<br>Zone PLU ${esc(D.urba.zone)}`:""}</td></tr>
+<tr><th>Construction existante</th><td>Maison individuelle, emprise ${num(M.L,1)} × ${num(M.W,1)} m, toiture ${esc(D.roof.cover.toLowerCase())} ${({"2":"à 2 pans","4":"à 4 pans","1":"monopente"})[M.type]}, égout ${num(D.roof.he,2)} m, faîtage ${num(D.roof.hr,2)} m.</td></tr>
+<tr><th>Nature des travaux</th><td>${esc(D.client.nat)}</td></tr>
+<tr><th>Matériaux et couleurs</th><td>Modules photovoltaïques monocristallins noirs, cadre aluminium noir, verre trempé anti-reflet. Rails et fixations en aluminium, ancrés dans la charpente au travers de la couverture avec étanchéité adaptée. Câbles cheminant sous les panneaux, non visibles.</td></tr>
+<tr><th>Implantation</th><td>Champ de ${M.panels.length} panneaux d'un seul tenant, centré sur le pan ${dirName(M.az)}, à ${num(D.pan.margin,2)} m minimum des rives, de l'égout et du faîtage. Aucun panneau ne dépasse le faîtage.</td></tr>
+<tr><th>Insertion</th><td>Pose parallèle à la toiture (surépaisseur ≈ 12 cm), teinte sombre homogène proche de la couverture, sans modification du volume.</td></tr>
+<tr><th>Équipements intérieurs</th><td>Onduleur${D.elec.bKwh?" et batterie de "+num(D.elec.bKwh,1)+" kWh":""} installés à l'intérieur ou sous abri, non visibles depuis l'espace public.</td></tr>
+<tr><th>Installateur</th><td>${esc(D.inst.rs)}${D.inst.qual?", "+esc(D.inst.qual):""}</td></tr></table>`,"—","l"));
+ if(D.dSheets.cerfa!==false){const c=D.client,p=D.parcel;parts.push(sheet("Aide","Aide au remplissage du Cerfa 16702",`<p>Document interne : reportez ces valeurs dans le formulaire Cerfa n° 16702 (déclaration préalable), sur papier ou sur le guichet en ligne de la commune.</p><table>
+<tr><th>Cadre 1 – Déclarant</th><td>${esc(c.pre)} ${esc(c.nom)}<br>${esc(c.adr||addrLine())}<br>${esc(c.tel)} ${esc(c.mail)}</td></tr>
+<tr><th>Cadre 3 – Terrain</th><td>${esc(addrLine())}<br>Commune : ${esc(p?.commune||D.site.commune)}${D.site.cp?" ("+esc(D.site.cp)+")":""}<br>Référence cadastrale : ${esc(parcelRef()||"à compléter")}<br>Superficie : ${p?num(p.contenance)+" m²":"à compléter"}</td></tr>
+<tr><th>Cadre 4 – Projet</th><td>Cocher « Travaux sur construction existante ».<br>${esc(c.nat)}</td></tr>
+<tr><th>Surface de plancher</th><td>Existante : à reprendre de l'acte ou de la taxe foncière. Créée : 0 m².</td></tr>
+<tr><th>Puissance crête</th><td>${num(M.kwc,2)} kWc – Énergie destinée à : ${D.elec.mode==="surplus"?"autoconsommation, surplus injecté sans vente":"autoconsommation totale"}</td></tr>
+<tr><th>Hauteur</th><td>Inchangée (faîtage ${num(D.roof.hr,2)} m)</td></tr>
+<tr><th>Secteur protégé</th><td>${prot?"OUI : "+esc(D.urba.sup.join(", "))+" – joindre DPC6, DPC7, DPC8 et DPC11 ; délai 2 mois":"Non trouvé sur le Géoportail de l'urbanisme (à confirmer en mairie) – délai 1 mois"}</td></tr>
+<tr><th>Pièces jointes</th><td>${DP_LIST.filter(([k])=>k.startsWith("dpc")&&D.dSheets[k]!==false).map(x=>x[1]).join(", ")}${prot?", DPC11 notice":""}</td></tr>
+<tr><th>Dépôt</th><td>Mairie de ${esc(p?.commune||D.site.commune||"la commune")} ou guichet numérique d'autorisations d'urbanisme. Après accord : affichage du panneau sur le terrain pendant toute la durée du chantier (recours des tiers : 2 mois).</td></tr>
+</table><div class="sig"><div>Date et signature du déclarant</div><div>Cachet de l'installateur</div></div>`,"—","l"))}
+ if(my!==buildN)return;out.innerHTML=parts.join("");
+ /* cartes et photos */
+ const put=(k,c)=>{const h=out.querySelector(`[data-c="${k}"]`);if(h)h.replaceWith(c)};
+ const lat=M&&toLL(M.C)[1],lon=M&&toLL(M.C)[0];
+ const jobs=[];
+ if(out.querySelector('[data-c="s1"]'))jobs.push((async()=>{const c=mkCanvas(186,100),mpp=25000/1000/PXMM,pr=await renderMap(c,lat,lon,mpp,[{k:"plan"}]);const x=c.getContext("2d"),a=pr([lon,lat]);x.strokeStyle="#d23a2e";x.lineWidth=5;x.beginPath();x.arc(a[0],a[1],22,0,7);x.stroke();x.fillStyle="#d23a2e";x.beginPath();x.arc(a[0],a[1],5,0,7);x.fill();north(x,c.width-50,60,26);scalebar(x,mpp,24,c.height-24);put("s1",c)})());
+ if(out.querySelector('[data-c="s2"]'))jobs.push((async()=>{const c=mkCanvas(186,100),mpp=2000/1000/PXMM,pr=await renderMap(c,lat,lon,mpp,[{k:"ortho"},{k:"cad",a:.9}]);const x=c.getContext("2d");if(D.parcel?.ring)poly(x,D.parcel.ring.map(pr),"#ffc21a",null,4,[10,6]);poly(x,D.bati.ring.map(pr),"#d23a2e","rgba(210,58,46,.35)",3);
+  if(D.views.near)arrowView(x,pr,D.views.near,60,"DPC7");if(D.views.far)arrowView(x,pr,D.views.far,90,"DPC8");north(x,c.width-50,60,26);scalebar(x,mpp,24,c.height-24);put("s2",c)})());
+ if(out.querySelector('[data-c="pm"]'))jobs.push((async()=>{const hmm=Math.min(170,Math.max(90,(ext[1]+8)*1000/pmScale)),c=mkCanvas(186,hmm),mpp=pmScale/1000/PXMM,pr=await renderMap(c,lat,lon,mpp,[{k:"ortho"}]);const x=c.getContext("2d");x.fillStyle="rgba(255,255,255,.25)";x.fillRect(0,0,c.width,c.height);
+  if(D.parcel?.ring)poly(x,D.parcel.ring.map(pr),"#ffc21a",null,5,[14,8]);poly(x,M.rect.map(p=>pr(toLL(p))),"#fff","rgba(255,255,255,.35)",3);for(const r of M.ridges){x.strokeStyle="#d23a2e";x.lineWidth=3;x.beginPath();x.moveTo(...pr(toLL(r[0])));x.lineTo(...pr(toLL(r[1])));x.stroke()}
+  for(const q of M.panels)poly(x,panelPoly(M,q).map(p=>pr(toLL(p))),"#9fb3d1","#13213d",1.5);
+  const A=pr(toLL(M.rect[0])),B=pr(toLL(M.rect[1])),Cc=pr(toLL(M.rect[2]));const lab=(p,q,t)=>{x.font="bold 20px sans-serif";x.textAlign="center";x.fillStyle="#fff";x.strokeStyle="#000";x.lineWidth=4;const m=[(p[0]+q[0])/2,(p[1]+q[1])/2];x.strokeText(t,m[0],m[1]-8);x.fillText(t,m[0],m[1]-8)};lab(A,B,num(M.L,1)+" m");lab(B,Cc,num(M.W,1)+" m");
+  north(x,c.width-50,60,26);scalebar(x,mpp,24,c.height-24);put("pm",c)})());
+ if(out.querySelector('[data-c="insA"]'))jobs.push((async()=>{const im=await img(D.ph.ins);if(!im)return;const r=im.height/im.width,w=Math.min(186,95/r),mk=()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;c.style.width=w+"mm";c.style.height=w*r+"mm";c.getContext("2d").drawImage(im,0,0);return c};put("insA",mk());const b=mk();drawPanelsOnPhoto(b.getContext("2d"),M,D.insPts);put("insB",b)})());
+ await Promise.all(jobs);if(my===buildN)$("dState").textContent=`${parts.length} pages prêtes. Vérifiez-les, puis « Imprimer / PDF » et choisissez « Enregistrer au format PDF ».`;
+}
+function printSheets(container){const pa=$("printArea");pa.innerHTML="";for(const s of container.querySelectorAll(".sheet")){const cl=s.cloneNode(true);const src=s.querySelectorAll("canvas"),dst=cl.querySelectorAll("canvas");src.forEach((c,i)=>{const n=dst[i];n.width=c.width;n.height=c.height;n.getContext("2d").drawImage(c,0,0)});pa.append(cl)}setTimeout(()=>{window.print()},150)}
+$("dBuild").onclick=()=>buildDP();
+$("dPrint").onclick=async()=>{await buildDP();printSheets($("dSheets"))};
+
+/* ---------- module Consuel / EDF SEI ---------- */
+const E=[["eMode","mode"],["ePdl","pdl"],["eSous","sous",1],["ePh","ph"],["oMar","oMar"],["oP","oP",1],["oMppt","mppt",1],["oStr","str"],["mVoc","voc"],["mIsc","isc"],["bMar","bMar"],["bKwh","bKwh",1],["eDc","dc"],["eAc","ac"],["eTer","ter"]];
+const I=[["iRs","rs"],["iSir","sir"],["iQual","qual"],["iTel","tel"],["iMail","mail"],["iAdr","adr"],["iSig","sig"]];
+function syncElec(){for(const [id,k] of E)if(document.activeElement!==$(id))$(id).value=D.elec[k]??"";$("eSec").checked=!!D.elec.sec;for(const [id,k] of I)if(document.activeElement!==$(id))$(id).value=D.inst[k]??"";ruleText();renderTrk()}
+for(const [id,k,isN] of E)$(id).addEventListener("input",()=>{D.elec[k]=isN?(+$(id).value||0):$(id).value;if(k==="mode")D.client.natAuto&&(D.client.nat=natText(model()));ruleText();save();clearTimeout(buildAdm.t);buildAdm.t=setTimeout(buildAdm,500)});
+for(const [id,k] of I)$(id).addEventListener("input",()=>{D.inst[k]=$(id).value;save();clearTimeout(buildAdm.t);buildAdm.t=setTimeout(buildAdm,500)});
+$("eSec").onchange=()=>{D.elec.sec=$("eSec").checked;save();buildAdm()};
+function kwcNow(){const M=model();if(M&&M.panels.length)return M.kwc;const k=simuKits()[D.pan.kit];return k?k.kwc:(+D.pan.n||0)*(+D.pan.wp||0)/1000}
+function ruleText(){const e=D.elec,P=+e.oP||0,k=kwcNow();let t;
+ if(e.mode==="surplus")t=`<b>Injection du surplus sans vente :</b> demande de raccordement en ligne sur le portail EDF (portail-raccordement.edf.fr, via ${edfSite()}). <b>Pas de contrat de rachat :</b> la vente du surplus exige un installateur qualifié (arrêté du 5 janvier 2024 pour les zones non interconnectées). Le surplus non stocké est cédé au réseau sans rémunération. Attestation Consuel visée exigée avant la mise en service.`;
+ else t=`<b>Autoconsommation totale :</b> convention d'autoconsommation sans injection avec EDF SEI (${P<3?"modèle moins de 3 kVA":"modèle 3 à 36 kVA"}). Joindre l'attestation Consuel${P<3&&!e.bKwh?" (dispense possible pour un kit tout fait de moins de 3 kVA sans stockage)":""}, une photo du compteur et de son tableau${e.bKwh?", et le schéma unifilaire (batterie présente)":""}. Prévoir un dispositif anti-injection.`;
+ if(P>+e.sous&&e.sous)t+=`<br><b>Attention :</b> onduleur de ${num(P,1)} kVA pour un abonnement de ${num(e.sous)} kVA : vérifier la puissance de raccordement.`;
+ if(P>36)t+=`<br><b>Plus de 36 kVA :</b> procédure différente, hors de cet outil.`;
+ $("eRule").innerHTML=t}
+const TRK=[["dp_depot","DP déposée en mairie",""],["dp_accord","DP accordée (ou accord tacite)",""],["dp_aff","Panneau d'affichage posé sur le terrain",""],["mandat","Mandat signé par le client",""],["racco","Demande EDF SEI envoyée",""],["pose","Installation posée",""],["consuel_dem","Dossier Consuel envoyé",""],["consuel_ok","Attestation Consuel visée reçue",""],["mes","Mise en service EDF",""]];
+const addD=(s,d)=>{const t=new Date(s+"T12:00:00");t.setDate(t.getDate()+d);return t.toLocaleDateString("fr-FR")};
+const addM=(s,m)=>{const t=new Date(s+"T12:00:00");t.setMonth(t.getMonth()+m);return t.toLocaleDateString("fr-FR")};
+function trkNote(k){const t=D.trk,prot=D.urba?.sup?.length>0;
+ if(k==="dp_depot"&&t.dp_depot&&!t.dp_accord)return`Sans réponse de la mairie, accord tacite le ${addM(t.dp_depot,prot?2:1)}.`;
+ if(k==="dp_aff"&&t.dp_aff)return`Délai de recours des tiers jusqu'au ${addM(t.dp_aff,2)}. Garder le panneau pendant tout le chantier.`;
+ if(k==="pose"&&t.pose&&!t.consuel_dem)return"Envoyer le dossier Consuel dès maintenant.";
+ if(k==="consuel_ok"&&t.consuel_ok&&!t.mes)return"Transmettre l'attestation à EDF SEI pour la mise en service.";
+ return""}
+function renderTrk(){$("trk").innerHTML=TRK.map(([k,l])=>`<div class="r"><label for="t_${k}" style="margin:0">${esc(l)}<small id="tn_${k}">${esc(trkNote(k))}</small></label><input type="date" id="t_${k}" value="${esc(D.trk[k]||"")}"></div>`).join("");
+ TRK.forEach(([k])=>$("t_"+k).onchange=e=>{D.trk[k]=e.target.value;save();TRK.forEach(([j])=>$("tn_"+j).textContent=trkNote(j));buildAdm()})}
+
+function unifilaireSVG(){
+ const e=D.elec,k=kwcNow(),n=Math.round(k*1000/(+D.pan.wp||660)),bat=+e.bKwh>0,tri=e.ph==="tri";
+ const box=(x,y,w,h,t,s="",fill="#fff")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${fill}" stroke="#173b78" stroke-width="1.2"/><text x="${x+w/2}" y="${y+h/2-(s?3:-3)}" font-size="9" font-weight="700" text-anchor="middle" fill="#111">${esc(t)}</text>${s?`<text x="${x+w/2}" y="${y+h/2+9}" font-size="7.5" text-anchor="middle" fill="#333">${esc(s)}</text>`:""}`;
+ const ln=(x1,y1,x2,y2,c="#111",d="")=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="1.6" ${d?`stroke-dasharray="${d}"`:""}/>`;
+ let b=`<text x="10" y="14" font-size="10" fill="#c0392b" font-weight="700">Courant continu (DC)</text><text x="300" y="14" font-size="10" fill="#173b78" font-weight="700">Courant alternatif (AC)</text>`;
+ b+=box(10,30,110,60,`${n} panneaux`,`${num(k,2)} kWc – ${esc(e.str||"")}`,"#e9eef8");
+ b+=ln(120,60,145,60,"#c0392b")+box(145,40,95,40,"Coffret DC","sectionneur + parafoudre");
+ b+=ln(240,60,265,60,"#c0392b")+box(265,30,100,60,"Onduleur"+(bat?" hybride":""),`${esc(e.oMar||"")} ${num(e.oP,1)} kVA`,"#fff7d6");
+ if(bat)b+=ln(315,90,315,120,"#c0392b")+box(265,120,100,42,"Batterie",`${esc(e.bMar||"")} ${num(e.bKwh,1)} kWh`,"#e9f6e6");
+ b+=ln(365,60,390,60)+box(390,40,95,40,"Coffret AC","disjoncteur + parafoudre");
+ b+=ln(485,60,510,60)+box(510,30,110,60,"Tableau électrique","différentiel 30 mA");
+ if(e.sec)b+=ln(330,30,330,18)+ln(330,18,565,18,"#111","3 2")+`<text x="450" y="14" font-size="7.5" text-anchor="middle">circuit secouru</text>`;
+ b+=ln(620,60,645,60)+box(645,40,85,40,"Compteur EDF",e.mode==="surplus"?"production / soutirage":"sans injection");
+ b+=ln(730,60,755,60)+`<text x="760" y="64" font-size="9" font-weight="700">Réseau EDF SEI</text>`;
+ b+=ln(565,90,565,130)+box(520,130,90,32,"Circuits maison","prises, clim…");
+ b+=`<line x1="40" y1="190" x2="740" y2="190" stroke="#2f8a25" stroke-width="1.4" stroke-dasharray="5 3"/><text x="40" y="203" font-size="8" fill="#2f8a25">Liaison équipotentielle des masses (structure, cadres, onduleur, coffrets) à la terre de l'habitation</text>`;
+ b+=`<text x="10" y="226" font-size="8" fill="#333">${tri?"Triphasé":"Monophasé"} 230/400 V – ${e.mode==="surplus"?"Autoconsommation, surplus injecté sans vente":"Autoconsommation totale, protection anti-injection"}${e.isc?` – Isc chaîne ${esc(e.isc)} A`:""}${e.voc?` – Uoc max ${esc(e.voc)} V`:""}</text>`;
+ b=fixF(b);return`<svg class="pl" viewBox="0 0 850 235" style="width:186mm;height:51mm">${b}</svg>`;
+}
+const ADM_LIST=[["schema","Schéma unifilaire"],["sc144","Dossier technique Consuel"],["mandat","Mandat du client"],["edf","Demande EDF SEI"],["suivi","Suivi des démarches"]];
+$("aChecks").innerHTML=ADM_LIST.map(([k,l])=>`<label class="chk"><input type="checkbox" id="as_${k}">${esc(l)}</label>`).join("");
+ADM_LIST.forEach(([k])=>{$("as_"+k).checked=D.aSheets[k]!==false;$("as_"+k).onchange=e=>{D.aSheets[k]=e.target.checked;save();buildAdm()}});
+function admCart(code,title){return cart(code,title,"—")}
+const asheet=(code,title,body)=>`<section class="sheet"><h2>${esc(title)}<small>${esc(code)}</small></h2><div class="bd l">${body}</div>${admCart(code,title)}</section>`;
+function buildAdm(){
+ const e=D.elec,i=D.inst,c=D.client,k=kwcNow(),n=Math.round(k*1000/(+D.pan.wp||660)),who=[c.pre,c.nom].join(" ").trim()||"le client",parts=[];
+ const v=x=>x?esc(x):`<span style="color:#b00">à compléter</span>`;
+ if(D.aSheets.schema!==false)parts.push(asheet("Consuel","Schéma unifilaire de l'installation",`${unifilaireSVG()}<table><tr><th>Générateur</th><td>${n} modules ${num(D.pan.wp)} Wc ${esc(D.pan.mod)} – ${num(k,2)} kWc – chaînes ${v(e.str)}</td></tr><tr><th>Côté continu</th><td>${esc(e.dc)}</td></tr><tr><th>Onduleur</th><td>${v(e.oMar)} – ${num(e.oP,1)} kVA – ${num(e.mppt)} MPPT – découplage conforme EN 50549-1 / VDE 0126-1-1</td></tr>${+e.bKwh?`<tr><th>Stockage</th><td>${v(e.bMar)} – ${num(e.bKwh,1)} kWh</td></tr>`:""}<tr><th>Côté alternatif</th><td>${esc(e.ac)}</td></tr><tr><th>Terre</th><td>${esc(e.ter)}</td></tr><tr><th>Raccordement</th><td>${e.ph==="tri"?"Triphasé":"Monophasé"}, abonnement ${num(e.sous)} kVA, PDL ${v(e.pdl)}</td></tr></table><p style="font-size:9pt">Schéma de principe établi par l'installateur, à vérifier et compléter selon le matériel réellement posé (NF C 15-100, guide UTE C 15-712).</p>`));
+ if(D.aSheets.sc144!==false)parts.push(asheet("SC 144A","Dossier technique Consuel – fiche de pré-remplissage",`<p>Valeurs à reporter dans le formulaire Consuel SC 144A (installation photovoltaïque raccordée par l'installation de consommation). Configuration hors cas 1 à 3 : joindre le SC 144E.</p><table>
+<tr><th>Installateur</th><td>${esc(i.rs)} – SIRET ${v(i.sir)}${i.qual?" – "+esc(i.qual):""}<br>${esc(i.adr)} – ${esc(i.tel)} ${esc(i.mail)}</td></tr>
+<tr><th>Lieu de l'installation</th><td>${esc(who)}, ${v(addrLine())}<br>PDL ${v(e.pdl)}</td></tr>
+<tr><th>1 – Modules</th><td>${n} × ${num(D.pan.wp)} Wc ${esc(D.pan.mod)} (NF EN 61730) – Uoc max ${v(e.voc)} V – Isc max ${v(e.isc)} A</td></tr>
+<tr><th>2 – Câbles DC</th><td>${esc(e.dc)}</td></tr>
+<tr><th>3 – Interrupteur-sectionneur DC</th><td>Tension et courant assignés ≥ Uoc max et ≥ 1,25 × Isc max</td></tr>
+<tr><th>4 – Mise à la terre côté DC</th><td>Aucune polarité reliée à la terre (sinon séparation galvanique côté AC)</td></tr>
+<tr><th>5 – Onduleur</th><td>${v(e.oMar)} – ${num(e.oP,1)} kVA – ${num(e.mppt)} tracker(s) – ${e.ph==="tri"?"triphasé":"monophasé"} – certificat EN 50549-1 à joindre</td></tr>
+<tr><th>6b – Raccordement</th><td>Par l'installation de consommation – cas à cocher selon le schéma (1, 2 ou 3)</td></tr>
+<tr><th>7 – Secours / îlotage</th><td>${e.sec?"Oui : circuit secouru, régime de terre en îlotage à préciser":"Non"}</td></tr>
+<tr><th>Stockage</th><td>${+e.bKwh?`${v(e.bMar)} ${num(e.bKwh,1)} kWh`:"Aucun"}</td></tr>
+<tr><th>Protections AC</th><td>${esc(e.ac)}</td></tr>
+<tr><th>Terre</th><td>${esc(e.ter)}</td></tr></table><p style="font-size:9pt">Envoyer avec le schéma unifilaire et l'attestation de conformité signée, via l'espace installateur Consuel. L'attestation visée est à transmettre à EDF SEI pour la mise en service.</p>`));
+ if(D.aSheets.mandat!==false)parts.push(asheet("Mandat","Mandat de représentation",`<p style="margin-top:4mm">Je soussigné(e) <b>${v(who)}</b>, demeurant ${v(c.adr||addrLine())},</p><p>propriétaire du logement situé ${v(addrLine())}${D.parcel?` (parcelle ${esc(parcelRef())})`:""}, point de livraison n° ${v(e.pdl)},</p><p>donne mandat à la société <b>${esc(i.rs)}</b>${i.sir?`, SIRET ${esc(i.sir)}`:""}, ${esc(i.adr)}, représentée par ${v(i.sig)},</p><p>pour accomplir en mon nom et pour mon compte les démarches suivantes, liées à l'installation photovoltaïque de ${num(k,2)} kWc${+e.bKwh?` avec batterie de ${num(e.bKwh,1)} kWh`:""} :</p><ul><li>dépôt et suivi de la déclaration préalable de travaux auprès de la mairie ;</li><li>demande d'attestation de conformité auprès du Consuel ;</li><li>${e.mode==="surplus"?"demande de raccordement auprès d'EDF SEI":"signature et transmission de la convention d'autoconsommation auprès d'EDF SEI"} ;</li><li>échanges avec ces organismes et réception des courriers correspondants.</li></ul><p>Ce mandat ne permet pas de signer en mon nom un contrat de fourniture ou d'achat d'électricité sans mon accord. Il prend fin à la mise en service de l'installation.</p><p>Fait à ${esc(D.parcel?.commune||D.site.commune||"……")}, le ${today()}</p><div class="sig"><div>Le mandant<br><small>« Bon pour mandat », signature</small></div><div>Le mandataire<br><small>signature et cachet</small></div></div>`));
+ if(D.aSheets.edf!==false){const sur=e.mode==="surplus";parts.push(asheet("EDF SEI",sur?"Demande de raccordement – fiche de préparation":"Convention d'autoconsommation – fiche de préparation",`<table>
+<tr><th>Démarche</th><td>${sur?"Demande de raccordement d'une installation en autoconsommation avec injection du surplus, sans contrat d'achat (vente réservée aux installations posées par un installateur qualifié)":"Convention d'autoconsommation totale sans injection (EDF SEI REF 14)"}</td></tr>
+<tr><th>Où</th><td>${sur?"Portail raccordement EDF : portail-raccordement.edf.fr (accès depuis ${edfSite()}, Particulier > Je demande un raccordement)":"Formulaire de convention EDF SEI de votre territoire, à renvoyer signé et paraphé à chaque page"}</td></tr>
+<tr><th>Producteur</th><td>${v(who)} – ${esc(c.tel)} ${esc(c.mail)}</td></tr>
+<tr><th>Adresse et PDL</th><td>${v(addrLine())} – PDL ${v(e.pdl)}</td></tr>
+<tr><th>Puissance souscrite</th><td>${num(e.sous)} kVA, ${e.ph==="tri"?"triphasé":"monophasé"}</td></tr>
+<tr><th>Production</th><td>Photovoltaïque, ${num(k,2)} kWc, onduleur ${num(e.oP,1)} kVA${+e.bKwh?`, stockage ${num(e.bKwh,1)} kWh`:", sans stockage"}</td></tr>
+<tr><th>Pièces à joindre</th><td><ul>${sur?`<li>Mandat signé (si l'installateur fait la demande)</li><li>Plan de situation (DPC1) et plan de masse (DPC2)</li><li>Schéma unifilaire</li><li>Fiches techniques modules, onduleur${+e.bKwh?", batterie":""}</li><li>Certificat de découplage de l'onduleur (EN 50549-1)</li><li>Récépissé ou accord de la DP</li><li>Attestation Consuel visée (avant mise en service)</li>`:`<li>Convention complétée, paraphée, datée et signée</li><li>Attestation Consuel${P_small()?" (ou dispense pour kit tout fait sans stockage < 3 kVA)":""}</li><li>Photo du compteur et de son tableau</li>${+e.bKwh?"<li>Schéma unifilaire (batterie présente)</li>":""}<li>Mandat signé (si l'installateur fait la démarche)</li>`}</ul></td></tr>
+<tr><th>Ordre conseillé</th><td>${sur?"DP accordée → demande de raccordement → pose → Consuel → mise en service":"DP accordée → pose → Consuel → convention signée → mise en service"}</td></tr></table>`))}
+ if(D.aSheets.suivi!==false)parts.push(asheet("Suivi","Suivi des démarches",`<table>${TRK.map(([k,l])=>`<tr><th>${esc(l)}</th><td>${D.trk[k]?new Date(D.trk[k]+"T12:00:00").toLocaleDateString("fr-FR"):"—"}${trkNote(k)?"<br><small>"+esc(trkNote(k))+"</small>":""}</td></tr>`).join("")}</table>`));
+ $("aSheets").innerHTML=parts.join("");
+}
+const P_small=()=>(+D.elec.oP||0)<3;
+$("aBuild").onclick=buildAdm;$("aPrint").onclick=()=>{buildAdm();printSheets($("aSheets"))};
+
+/* ---------- bon de commande ---------- */
+const dep=()=>String(D.parcel?.insee||D.site.insee||D.site.cp||"").slice(0,3);
+const tvaTxt=()=>({"971":"Prix TTC, TVA 8,5 % incluse (Guadeloupe).","972":"Prix TTC, TVA 8,5 % incluse (Martinique).","974":"Prix TTC, TVA 8,5 % incluse (La Réunion)."})[dep()]||"TVA non applicable, article 294 du CGI (Guyane).";
+const edfSite=()=>({"971":"edf.gp","972":"edf.mq","974":"reunion.edf.fr","976":"edm.yt"})[dep()]||"edf.gf";
+const eur=n=>Number(n||0).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+const getB=path=>path.split(".").reduce((o,k)=>o?.[k],D);
+const setB=(path,v)=>{const ks=path.split("."),last=ks.pop();ks.reduce((o,k)=>o[k],D)[last]=v};
+function syncBind(){document.querySelectorAll("[data-bind]").forEach(el=>{if(el===document.activeElement)return;const v=getB(el.dataset.bind);if(el.type==="checkbox")el.checked=!!v;else el.value=v??""})}
+document.querySelectorAll("[data-bind]").forEach(el=>el.addEventListener(el.type==="checkbox"?"change":"input",()=>{const v=el.type==="checkbox"?el.checked:el.hasAttribute("data-num")?(+el.value||0):el.value;setB(el.dataset.bind,v);if(D.bc.sigT&&el.closest("#v-bc"))unsign();save();bcTotals();clearTimeout(buildBC.t);buildBC.t=setTimeout(buildBC,500)}));
+function kitLine(i){const k=simuKits()[i];return k?{d:`${k.nom} : ${Math.round(k.kwc*1000/660)} panneaux 660 Wc (${num(k.kwc,2)} kWc), onduleur hybride${k.bat?`, batterie ${num(k.bat,1)} kWh`:""}, fixations, câblage, coffrets de protection, pose, mise en service, démarches DP, Consuel et EDF`,q:1,pu:k.prix,kit:true}:null}
+function bcInit(){if(D.bc.kit===-2){const s=window.SIMU;D.bc.kit=s&&s.kitIndex>=0?s.kitIndex:1;const l=kitLine(D.bc.kit);D.bc.lines=l?[l]:[]}}
+function syncBC(){bcInit();const K=simuKits();$("bKit").innerHTML=K.map((k,i)=>`<option value="${i}">${esc(k.nom)} – ${eur(k.prix)}</option>`).join("")+'<option value="-1">Sur mesure (lignes libres)</option>';$("bKit").value=String(D.bc.kit);syncBind();renderLines();drawSig();sigState()}
+function renderLines(){$("bLines").innerHTML=`<thead><tr><th>Désignation</th><th style="width:70px">Qté</th><th style="width:120px">Prix unitaire TTC</th><th></th></tr></thead><tbody>`+D.bc.lines.map((l,i)=>`<tr><td><textarea data-l="${i}" data-f="d" style="min-height:44px">${esc(l.d)}</textarea></td><td><input data-l="${i}" data-f="q" type="number" min="0" step="1" value="${esc(l.q)}"></td><td><input data-l="${i}" data-f="pu" type="number" step="10" value="${esc(l.pu)}"></td><td><button type="button" class="btn sm" data-del="${i}" aria-label="Supprimer la ligne">×</button></td></tr>`).join("")+"</tbody>";bcTotals()}
+$("bLines").addEventListener("input",e=>{const el=e.target,i=el.dataset.l;if(i==null)return;D.bc.lines[i][el.dataset.f]=el.dataset.f==="d"?el.value:(+el.value||0);if(D.bc.sigT)unsign();save();bcTotals();clearTimeout(buildBC.t);buildBC.t=setTimeout(buildBC,500)});
+$("bLines").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;D.bc.lines.splice(+b.dataset.del,1);if(D.bc.sigT)unsign();renderLines();save();buildBC()});
+$("bAdd").onclick=()=>{D.bc.lines.push({d:"",q:1,pu:0});renderLines();save()};
+$("bKit").onchange=()=>{D.bc.kit=+$("bKit").value;D.bc.lines=D.bc.lines.filter(l=>!l.kit);const l=kitLine(D.bc.kit);if(l)D.bc.lines.unshift(l);if(D.bc.kit>=0){D.pan.kit=D.bc.kit;const k=simuKits()[D.bc.kit];D.pan.n=Math.round(k.kwc*1000/(D.pan.wp||660));D.elec.bKwh=k.bat;D.elec.oP=k.ond}if(D.bc.sigT)unsign();renderLines();refreshAll();buildBC()};
+$("bFromSimu").onclick=()=>{$("dFromSimu").click();const s=window.SIMU;if(s&&s.kitIndex>=0){$("bKit").value=String(s.kitIndex);$("bKit").onchange()}syncBind()};
+function totals(){const sub=D.bc.lines.reduce((a,l)=>a+(+l.q||0)*(+l.pu||0),0),tot=Math.max(0,sub-(+D.bc.remise||0)),aco=tot*Math.min(50,+D.bc.acompte||0)/100;return{sub,tot,aco}}
+function bcTotals(){const t=totals();$("bTot").innerHTML=`Total : <b>${eur(t.tot)}</b>${D.bc.remise?` (après remise de ${eur(D.bc.remise)})`:""}. ${tvaTxt()}${t.aco?`<br>Acompte de ${eur(t.aco)}, exigible au plus tôt 7 jours après la signature.`:""}`}
+/* signature au doigt */
+const sig={};
+function sigPad(id,key){const c=$(id),x=c.getContext("2d");let on=false,last=null;sig[key]={c,x,dirty:false};
+ c.addEventListener("pointerdown",e=>{if(D.bc.sigT)return;on=true;c.setPointerCapture(e.pointerId);last=cvPoint(c,e);e.preventDefault()});
+ c.addEventListener("pointermove",e=>{if(!on)return;const p=cvPoint(c,e);x.strokeStyle="#0b2a66";x.lineWidth=4;x.lineCap="round";x.lineJoin="round";x.beginPath();x.moveTo(...last);x.lineTo(...p);x.stroke();last=p;sig[key].dirty=true});
+ const end=()=>{if(!on)return;on=false;D.bc[key]=c.toDataURL("image/png");save()};c.addEventListener("pointerup",end);c.addEventListener("pointercancel",end)}
+sigPad("sigC","sigC");sigPad("sigV","sigV");
+async function drawSig(){for(const k of["sigC","sigV"]){const {c,x}=sig[k];x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.strokeStyle="#ccd";x.beginPath();x.moveTo(30,c.height-50);x.lineTo(c.width-30,c.height-50);x.stroke();const im=await img(D.bc[k]);if(im)x.drawImage(im,0,0)}}
+function unsign(){D.bc.sigT="";D.bc.hash="";sigState()}
+$("sigClr").onclick=()=>{D.bc.sigC=D.bc.sigV="";unsign();drawSig();save();buildBC()};
+function bcContent(){const t=totals();return JSON.stringify({num:D.bc.num,client:[D.client.pre,D.client.nom,D.client.adr,D.site.addr],lines:D.bc.lines,rem:D.bc.remise,tot:t.tot,aco:D.bc.acompte,delai:D.bc.delai,cond:[D.bc.condDP,D.bc.condFin],sigC:D.bc.sigC.length,sigV:D.bc.sigV.length})}
+async function sha(t){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return""}}
+$("sigOk").onclick=async()=>{const miss=[];if(!D.client.nom)miss.push("le nom du client");if(!D.bc.lines.length)miss.push("au moins une ligne");if(!D.bc.accept)miss.push("la case de lecture des conditions");if(!D.bc.sigC)miss.push("la signature du client");if(!D.bc.sigV)miss.push("la signature du commercial");if(!D.inst.sir)miss.push("le SIRET de l'entreprise");
+ if(miss.length){$("sigSt").className="warnb";$("sigSt").textContent="Il manque : "+miss.join(", ")+".";return}
+ const d=new Date();if(!D.bc.num)D.bc.num="BC-"+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0");
+ D.bc.sigT=d.toISOString();D.bc.hash=await sha(bcContent());save();sigState();buildBC()};
+function sigState(){const t=D.bc.sigT;$("sigSt").className=t?"okb":"info";$("sigSt").innerHTML=t?`<b>Commande ${esc(D.bc.num)} validée</b> le ${new Date(t).toLocaleString("fr-FR")}. Fin du délai de rétractation : ${addD(t.slice(0,10),14)}. Toute modification annule la validation.`:"Faites signer le client et le commercial, puis « Valider la commande ». La date et l'heure sont enregistrées."}
+function buildBC(){bcInit();const t=totals(),c=D.client,i=D.inst,b=D.bc,v=x=>x?esc(x):'<span style="color:#b00">à compléter</span>',signed=!!b.sigT,dt=signed?new Date(b.sigT):new Date();
+ const head=`<table><tr><th>Vendeur</th><td><b>${esc(i.rs)}</b>, ${esc(i.adr)}<br>SIRET ${v(i.sir)} – ${v(i.rcs)}<br>${esc(i.tel)} ${esc(i.mail)}${i.qual?"<br>Qualification : "+esc(i.qual):""}<br>Assurance décennale : ${v(i.assur)}, police ${v(i.police)}</td></tr><tr><th>Client</th><td><b>${v([c.pre,c.nom].join(" ").trim())}</b><br>${v(c.adr)}<br>${esc(c.tel)} ${esc(c.mail)}</td></tr><tr><th>Lieu des travaux</th><td>${v(D.site.addr||c.adr)}</td></tr></table>`;
+ const lines=`<table><tr><th style="width:auto">Désignation</th><th style="width:12mm">Qté</th><th style="width:28mm">PU TTC</th><th style="width:28mm">Total TTC</th></tr>${b.lines.map(l=>`<tr><td>${esc(l.d)}</td><td>${num(l.q)}</td><td>${eur(l.pu)}</td><td>${eur(l.q*l.pu)}</td></tr>`).join("")}${b.remise?`<tr><td colspan="3" style="text-align:right">Remise</td><td>− ${eur(b.remise)}</td></tr>`:""}<tr><td colspan="3" style="text-align:right"><b>Total à payer</b></td><td><b>${eur(t.tot)}</b></td></tr></table><p style="font-size:9pt">${tvaTxt()} Prix ferme, pose et démarches administratives comprises.</p>`;
+ const cond=`<table><tr><th>Délai d'exécution</th><td>${esc(b.delai)}</td></tr><tr><th>Paiement</th><td>${t.aco?`Acompte de ${eur(t.aco)} (${num(b.acompte)} %), exigible au plus tôt le ${addD(dt.toISOString().slice(0,10),8)}. Solde à la mise en service.`:"Totalité à la mise en service. Aucun paiement n'est demandé avant l'expiration d'un délai de 7 jours après la signature."}</td></tr><tr><th>Conditions suspensives</th><td>${[b.condDP?"accord de la déclaration préalable de travaux":"",b.condFin?"obtention du financement":""].filter(Boolean).join(" ; ")||"aucune"}</td></tr><tr><th>Droit de rétractation</th><td>Contrat conclu hors établissement : le client dispose de 14 jours à compter de la signature pour se rétracter, sans motif ni frais, avec le formulaire joint ou toute déclaration écrite sans ambiguïté (articles L221-18 et suivants du Code de la consommation).${signed?` Fin du délai : ${addD(b.sigT.slice(0,10),14)}.`:""}</td></tr><tr><th>Garanties</th><td>Garantie légale de conformité (L217-3 et s. C. conso), garantie des vices cachés (1641 et s. C. civil), garantie décennale et biennale de l'installateur.</td></tr>${i.noRge?`<tr><th>Qualification</th><td>${esc(i.rs)} n'est pas titulaire du label RGE. Les aides publiques réservées aux travaux réalisés par une entreprise RGE ne peuvent pas être demandées pour cette installation. Le client en a été informé avant la signature.</td></tr>`:""}<tr><th>Médiation</th><td>En cas de litige, le client peut recourir gratuitement au médiateur de la consommation : ${v(i.med)}.</td></tr></table>`;
+ const sigs=`<div class="sig" style="margin-top:2mm"><div>Le client, « Lu et approuvé »<br>${b.sigC?`<img src="${b.sigC}" style="height:24mm" alt="Signature du client">`:""}</div><div>Pour ${esc(i.rs)}, ${esc(b.vend)}<br>${b.sigV?`<img src="${b.sigV}" style="height:24mm" alt="Signature du commercial">`:""}</div></div><p style="font-size:8.5pt;color:#444">Fait à ${esc(b.lieu||"……")}, le ${dt.toLocaleDateString("fr-FR")}${signed?` à ${dt.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:""}, en deux exemplaires. ${signed&&b.hash?`Empreinte numérique du bon : ${b.hash.slice(0,32)}…`:"Non signé."}</p>`;
+ const pages=[asheet(b.num||"Brouillon","Bon de commande",head+lines+cond+sigs)];
+ pages.push(asheet("Rétractation","Formulaire de rétractation",`<p style="font-size:9pt">À compléter et renvoyer uniquement si vous souhaitez vous rétracter de la commande, au plus tard 14 jours après la signature${signed?`, soit le ${addD(b.sigT.slice(0,10),14)}`:""}.</p><div style="border:1.5px dashed #333;padding:5mm;display:grid;gap:4mm;margin-top:3mm"><p>À l'attention de <b>${esc(i.rs)}</b>, ${esc(i.adr)}${i.mail?", "+esc(i.mail):""} :</p><p>Je vous notifie par la présente ma rétractation du contrat portant sur la vente et la pose ci-dessous :</p><p>Commande n° ${esc(b.num||"……")} du ${signed?dt.toLocaleDateString("fr-FR"):"……"}</p><p>Nom du client : ……………………………………………</p><p>Adresse du client : …………………………………………………………………………</p><p>Signature du client (uniquement en cas de notification sur papier) :</p><p style="height:20mm"></p><p>Date : ……………………</p></div><p style="font-size:9pt;margin-top:3mm">Formulaire type de rétractation (annexe à l'article R221-1 du Code de la consommation). Il peut être détaché et envoyé par courrier recommandé, ou par e-mail.</p>`));
+ if(i.cgv)pages.push(asheet("CGV","Conditions générales de vente",`<div style="font-size:8.5pt;white-space:pre-wrap;columns:2;column-gap:6mm">${esc(i.cgv)}</div>`));
+ $("bSheets").innerHTML=pages.join("")}
+$("bPrint").onclick=()=>{buildBC();printSheets($("bSheets"))};
+$("bMailCopy").onclick=()=>{const t=totals(),c=D.client;const txt=`Bonjour ${[c.pre,c.nom].join(" ").trim()},\n\nVeuillez trouver ci-joint votre bon de commande ${D.bc.num||""} pour votre installation solaire (${D.bc.lines[0]?.d.split(":")[0]||"kit solaire"}), d'un montant de ${eur(t.tot)}, ainsi que le formulaire de rétractation.\n\nVous disposez de 14 jours après la signature pour vous rétracter${D.bc.sigT?`, soit jusqu'au ${addD(D.bc.sigT.slice(0,10),14)}`:""}.\n\nNous nous occupons de la déclaration préalable en mairie, du Consuel et des démarches EDF.\n\nCordialement,\n${D.bc.vend||""}\n${D.inst.rs}${D.inst.tel?"\n"+D.inst.tel:""}`;copy(txt);$("bMailSt").textContent="E-mail copié : collez-le dans votre messagerie et joignez le PDF du bon."+(c.mail?` Adresse du client : ${c.mail}.`:"")};
+
+/* ---------- fichier dossier ---------- */
+$("dSave").onclick=()=>{const b=new Blob([JSON.stringify(D)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`dossier-${(D.client.nom||"client").replace(/[^\w-]+/g,"_")}.json`;document.body.append(a);a.click();a.remove();toast("Fichier enregistré dans vos téléchargements.")};
+$("dOpen").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{D=deep(clone(DEF),JSON.parse(r.result));refreshAll();syncElec();if(map)map.setView([D.site.lat,D.site.lon],19);toast("Dossier ouvert.")}catch(_){toast("Fichier illisible.")}};r.readAsText(f)};
+let undo=null;$("dNew").onclick=()=>{undo=JSON.stringify(D);const keep={inst:D.inst};D=deep(clone(DEF),keep);refreshAll();syncElec();$("dToast").innerHTML='Nouveau dossier. <button type="button" class="btn sm" id="dUndo">Annuler</button>';$("dUndo").onclick=()=>{D=JSON.parse(undo);refreshAll();syncElec();$("dToast").textContent=""}};
+
+syncForm();syncBind();refreshAll();route();
+}
+</script>
