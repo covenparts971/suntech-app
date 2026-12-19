@@ -247,6 +247,24 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
 <div class="sheetsBar" id="dChecks"></div>
 <p class="hint" id="dState"></p>
 <div class="sheets" id="dSheets"></div>
+<div class="step" id="depStep" style="margin-top:18px"><h2><span>6</span>Dépôt en mairie</h2>
+<div id="mDet" class="info"></div>
+<details id="mEdit"><summary style="cursor:pointer;font-weight:700">Coordonnées de la mairie (à corriger si besoin)</summary>
+<div style="display:grid;gap:10px;margin-top:10px">
+<div><label for="mGu">Guichet numérique d'urbanisme de la commune (lien)</label><input id="mGu" type="url" inputmode="url" placeholder="https://…"></div>
+<div class="two"><div><label for="mMail">E-mail du service urbanisme</label><input id="mMail" type="email" inputmode="email"></div><div><label for="mTel">Téléphone</label><input id="mTel" type="tel"></div></div>
+<div><label for="mAdr">Adresse postale de la mairie</label><input id="mAdr"></div>
+<p class="hint" style="margin:0">Ces coordonnées sont gardées sur ce téléphone pour chaque commune : il suffit de les corriger une fois.</p>
+</div></details>
+<ol style="margin:0;padding-left:22px;display:grid;gap:10px">
+<li><b>Enregistrez le dossier complet en PDF.</b> Le nom du fichier est préparé (DP, commune, client).<div class="btns" style="margin:6px 0 0"><button type="button" class="btn pri" id="mPdf">Enregistrer le dossier en PDF</button></div></li>
+<li><b>Déposez-le.</b> En ligne sur le guichet de la commune (recommandé), ou avec AD'AU, le service de l'État qui remplit le Cerfa en ligne et le transmet à la mairie. Sinon, par e-mail si la mairie l'accepte, ou en main propre.<div class="btns" id="mBtns" style="margin:6px 0 0"></div></li>
+<li><b>Notez le récépissé de dépôt.</b> L'alerte d'accord tacite est réglée toute seule.
+<div class="two" style="margin-top:6px"><div><label for="dpDate">Date de dépôt</label><input id="dpDate" type="date"></div><div><label for="dpNum">N° de récépissé (ex. DP 973 02 26 X0012)</label><input id="dpNum"></div></div>
+<div class="btns" style="margin:6px 0 0"><button type="button" class="btn pri" id="dpSave">Enregistrer le dépôt</button></div></li>
+</ol>
+<p id="dpSt" class="hint" style="margin:0" aria-live="polite"></p>
+</div>
 </div></main>
 
 <!-- ======== VUE CONSUEL / EDF ======== -->
@@ -784,7 +802,8 @@ async function buildDP(){
  if(out.querySelector('[data-c="insA"]'))jobs.push((async()=>{const im=await img(D.ph.ins);if(!im)return;const r=im.height/im.width,w=Math.min(186,95/r),mk=()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;c.style.width=w+"mm";c.style.height=w*r+"mm";c.getContext("2d").drawImage(im,0,0);return c};put("insA",mk());const b=mk();drawPanelsOnPhoto(b.getContext("2d"),M,D.insPts);put("insB",b)})());
  await Promise.all(jobs);if(my===buildN)$("dState").textContent=`${parts.length} pages prêtes. Vérifiez-les, puis « Imprimer / PDF » et choisissez « Enregistrer au format PDF ».`;
 }
-function printSheets(container){const pa=$("printArea");pa.innerHTML="";for(const s of container.querySelectorAll(".sheet")){const cl=s.cloneNode(true);const src=s.querySelectorAll("canvas"),dst=cl.querySelectorAll("canvas");src.forEach((c,i)=>{const n=dst[i];n.width=c.width;n.height=c.height;n.getContext("2d").drawImage(c,0,0)});pa.append(cl)}setTimeout(()=>{window.print()},150)}
+let pdfName="";addEventListener("afterprint",()=>{if(pdfName&&document.title.startsWith("DP_")){document.title=pdfTitle0;pdfName=""}});const pdfTitle0=document.title;
+function printSheets(container){if(pdfName)document.title=pdfName;const pa=$("printArea");pa.innerHTML="";for(const s of container.querySelectorAll(".sheet")){const cl=s.cloneNode(true);const src=s.querySelectorAll("canvas"),dst=cl.querySelectorAll("canvas");src.forEach((c,i)=>{const n=dst[i];n.width=c.width;n.height=c.height;n.getContext("2d").drawImage(c,0,0)});pa.append(cl)}setTimeout(()=>{window.print()},150)}
 $("dBuild").onclick=()=>buildDP();
 $("dPrint").onclick=async()=>{await buildDP();printSheets($("dSheets"))};
 
@@ -987,6 +1006,40 @@ $("shX").onclick=()=>$("stepHelp").close();
 addHelp();
 
 /* ---------- ouverture depuis le tableau de bord ---------- */
+/* ---- dépôt en mairie ---- */
+const ADAU="https://www.service-public.gouv.fr/particuliers/vosdroits/R52221";
+const MKEY="suntech-mairies";let MA;try{MA=JSON.parse(localStorage.getItem(MKEY)||"{}")}catch(e){MA={}}
+const insee=()=>String(D.parcel?.insee||D.site.insee||"");const comName=()=>D.parcel?.commune||D.site.commune||"";
+const pj=v=>{if(v==null)return null;if(typeof v!=="string")return v;try{return JSON.parse(v)}catch(e){return v}};
+async function fetchMairie(code){try{const u=`https://api-lannuaire.service-public.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/records?where=${encodeURIComponent(`code_insee_commune="${code}" and pivot like "mairie"`)}&limit=10`;
+ const j=await (await fetch(u)).json();const rs=(j.results||[]);if(!rs.length)return null;const r=rs.find(x=>/^mairie/i.test(x.nom||"")&&!/annexe|déléguée/i.test(x.nom||""))||rs[0];
+ const site=pj(r.site_internet),tel=pj(r.telephone),adr=pj(r.adresse);const a0=Array.isArray(adr)?adr[0]:adr;
+ return{nom:r.nom||"",mail:r.adresse_courriel||"",site:Array.isArray(site)?(site[0]?.valeur||""):(site||""),tel:Array.isArray(tel)?(tel[0]?.valeur||""):(tel||""),adr:a0&&typeof a0==="object"?[a0.complement1,a0.numero_voie,a0.code_postal,a0.nom_commune].filter(Boolean).join(" "):String(a0||"")}}catch(e){return null}}
+const prot=()=>!!(D.urba&&D.urba.sup&&D.urba.sup.length);
+const addMI=(s,m)=>{const d=new Date(s+"T12:00:00");d.setMonth(d.getMonth()+m);return d.toISOString().slice(0,10)};
+const frD=s=>s?new Date(s+"T12:00:00").toLocaleDateString("fr-FR"):"";
+const pdfN=()=>["DP",comName(),[D.client.nom,D.client.pre].filter(Boolean).join("-"),new Date().toISOString().slice(0,10)].filter(Boolean).join("_").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w-]+/g,"-");
+function mailHref(m){const nm=[D.client.pre,D.client.nom].filter(Boolean).join(" ");const subj=`Déclaration préalable – panneaux photovoltaïques – ${D.site.addr||D.client.adr||comName()}`;
+ const body=`Madame, Monsieur,\n\nVeuillez trouver ci-joint la déclaration préalable de travaux (Cerfa 16702) pour l'installation de panneaux photovoltaïques en toiture, déposée au nom de ${nm||"[nom du déclarant]"}, pour le terrain situé ${D.site.addr||"[adresse]"}${D.parcel?` (parcelle ${D.parcel.section} ${D.parcel.numero})`:""}.\n\nLe dossier complet (Cerfa et pièces DPC) est joint en PDF. Merci de bien vouloir nous adresser le récépissé de dépôt avec le numéro de dossier.\n\nVeuillez agréer, Madame, Monsieur, nos salutations distinguées.\n\n${D.agent.nom||""}${D.agent.nom?"\n":""}${D.inst.rs}${D.agent.tel?"\n"+D.agent.tel:""}\nPour le compte de ${nm||"[déclarant]"} (mandat joint)\n\n(Pensez à joindre le fichier ${pdfN()}.pdf)`;
+ return`mailto:${encodeURIComponent(m||"")}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`}
+async function renderDep(fetchIt){const code=insee(),com=comName();
+ if(!code){$("mDet").className="warnb";$("mDet").innerHTML="Choisissez d'abord l'adresse du chantier (étape 1) : la commune et sa mairie seront trouvées seules.";$("mBtns").innerHTML=`<a class="btn" href="${ADAU}" target="_blank" rel="noopener">Déposer avec AD'AU</a>`;return}
+ let m=MA[code];if(!m&&fetchIt){$("mDet").className="info";$("mDet").textContent=`Recherche de la mairie de ${com}…`;const f=await fetchMairie(code);m=MA[code]={nom:f?.nom||"Mairie de "+com,gu:"",mail:f?.mail||"",tel:f?.tel||"",adr:f?.adr||"",site:f?.site||"",auto:!!f};try{localStorage.setItem(MKEY,JSON.stringify(MA))}catch(e){}}
+ m=m||{nom:"Mairie de "+com,gu:"",mail:"",tel:"",adr:"",site:""};
+ $("mGu").value=m.gu||"";$("mMail").value=m.mail||"";$("mTel").value=m.tel||"";$("mAdr").value=m.adr||"";
+ const delay=prot()?2:1;
+ $("mDet").className=prot()?"warnb":"info";
+ $("mDet").innerHTML=`<b>${esc(m.nom||"Mairie de "+com)}</b> (commune ${esc(com)}, INSEE ${esc(code)})<br>${m.mail?"E-mail : "+esc(m.mail)+"<br>":""}${m.tel?"Tél. : "+esc(m.tel)+"<br>":""}${m.adr?esc(m.adr)+"<br>":""}${m.site?`Site : <a href="${esc(m.site)}" target="_blank" rel="noopener">${esc(m.site)}</a><br>`:""}Délai d'instruction : <b>${delay} mois</b>${prot()?" (secteur protégé)":""}.${!m.gu?" Le lien du guichet numérique de la commune n'est pas encore connu : cherchez « urbanisme » sur le site de la mairie et collez-le ci-dessous une fois.":""}`;
+ $("mBtns").innerHTML=(m.gu?`<a class="btn pri" href="${esc(m.gu)}" target="_blank" rel="noopener">Ouvrir le guichet de ${esc(com)}</a>`:"")+`<a class="btn${m.gu?"":" pri"}" href="${ADAU}" target="_blank" rel="noopener">Déposer avec AD'AU</a>`+`<a class="btn" href="${esc(mailHref(m.mail))}">Envoyer par e-mail${m.mail?"":" (adresse à saisir)"}</a>`;
+ const dp=D.depot||{};$("dpDate").value=dp.date||"";$("dpNum").value=dp.num||"";
+ $("dpSt").innerHTML=dp.date?`Déposée le ${frD(dp.date)}${dp.num?" (n° "+esc(dp.num)+")":""}. Sans réponse de la mairie, l'accord est tacite le <b>${frD(addMI(dp.date,dp.delay||delay))}</b> : demandez alors le certificat de non-opposition. L'alerte est dans le tableau de bord.`:""}
+["mGu","mMail","mTel","mAdr"].forEach(id=>$(id).addEventListener("change",()=>{const code=insee();if(!code)return;const m=MA[code]=MA[code]||{nom:"Mairie de "+comName()};m[{mGu:"gu",mMail:"mail",mTel:"tel",mAdr:"adr"}[id]]=$(id).value.trim();try{localStorage.setItem(MKEY,JSON.stringify(MA))}catch(e){}renderDep()}));
+$("mPdf").onclick=async()=>{pdfName=pdfN();await buildDP();printSheets($("dSheets"))};
+$("dpSave").onclick=()=>{const d=$("dpDate").value;if(!d){$("dpSt").textContent="Indiquez la date de dépôt (elle figure sur le récépissé).";$("dpDate").focus();return}
+ D.depot={date:d,num:$("dpNum").value.trim(),delay:prot()?2:1};save();
+ try{if(window.SUNTECH_crmDP&&D.crmId)window.SUNTECH_crmDP(D.crmId,{date:d,num:D.depot.num,acc:addMI(d,D.depot.delay)})}catch(e){}
+ renderDep();if(!D.crmId)$("dpSt").innerHTML+=" <br>Ce dossier n'est pas encore lié à une fiche du tableau de bord (bon de commande non validé) : l'alerte n'a pas pu y être ajoutée."};
+addEventListener("hashchange",()=>{if(location.hash==="#dp")renderDep(true)});setTimeout(()=>{if(location.hash==="#dp")renderDep(true)},300);
 window.SUNTECH_chantierFor=id=>{if(!id||D.crmId!==id)return null;const v=D.visit,r=D.roof,p=D.pan;let n=p.n;try{n=model().n||n}catch(e){}return{addr:D.site.addr,lat:+D.site.lat,lon:+D.site.lon,n,wp:p.wp,cover:r.cover,pitch:r.pitch,hr:r.hr,he:r.he,loc:v.loc,dist:v.dist,roofSt:v.roof,acc:v.acc,rem:v.rem,photos:[["toit",D.ph.ins],["facade",D.ph.fac],["vue-proche",D.ph.near],["compteur",v.docs.cpt],["tableau",v.docs.tab]].filter(x=>x[1])}};
 window.SUNTECH_openClient=c=>{if(D.crmId!==c.id&&(D.client.nom||D.bc.sigT)){undo=JSON.stringify(D);const keep={inst:D.inst,agent:D.agent};D=deep(clone(DEF),keep)}
  D.crmId=c.id;const p=String(c.nom||"").trim().split(/\s+/);D.client.nom=p.length>1?p.slice(1).join(" "):p[0]||"";D.client.pre=p.length>1?p[0]:"";D.client.tel=c.tel||"";D.client.mail=c.mail||"";D.client.adr=c.adr||"";

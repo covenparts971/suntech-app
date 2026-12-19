@@ -189,7 +189,7 @@ function todos(){const t=today(),out=[];
   if(c.st==="vendu"){let hit=false;const pd=c.ch?.pose;
    if(pd===addDays(t,1)&&!c.chd?.pose){out.push({c,cls:"chan",when:pd,txt:"Pose demain : rappeler le client et les monteurs",sub:[c.adr,c.com].filter(Boolean).join(", "),btns:stepBtns(c,"pose")});hit=true}
    if(c.chd?.pose&&!c.chd?.pv){out.push({c,cls:"late",when:c.ch?.pose||t,txt:"Pose faite : PV de réception et photos de fin à faire",sub:"Indispensable avant le Consuel",btns:stepBtns(c,"pv")});hit=true}
-   if(!hit)for(const [k,l,w] of CHAN){const d=c.ch?.[k],done=c.chd?.[k];if(d&&!done&&d<=addDays(t,3)){out.push({c,cls:d<t?"late":"chan",when:d,txt:`${l} ${d<t?"en retard, à confirmer":"le "+fr(d)}`,sub:`Côté ${WHO[w]}`,btns:stepBtns(c,k)});hit=true;break}}
+   if(!hit)for(const [k,l,w] of CHAN){const d=c.ch?.[k],done=c.chd?.[k];if(d&&!done&&d<=addDays(t,3)){out.push({c,cls:d<t?"late":"chan",when:d,txt:k==="acc"?(d<=t?`Délai d'instruction de la DP écoulé${c.dpNum?" (n° "+c.dpNum+")":""} : accord tacite si la mairie n'a rien envoyé. Demandez le certificat de non-opposition.`:`Accord tacite de la DP le ${fr(d)} si pas de réponse`):`${l} ${d<t?"en retard, à confirmer":"le "+fr(d)}`,sub:`Côté ${WHO[w]}`,btns:stepBtns(c,k)});hit=true;break}}
    const next=CHAN.find(([k])=>!c.chd?.[k]);if(next&&next[0]==="parr"&&c.ch?.avis&&addDays(c.ch.avis,7)>t)hit=true;if(next&&next[0]==="avis"&&c.chd?.mes){out.push({c,cls:"chan",when:t,txt:"Installation en service : demander un avis Google",sub:"Le message part en un clic, l'étape se coche toute seule",btns:stepBtns(c,"avis")});hit=true}
    if(!hit&&next&&!c.ch?.[next[0]])out.push({c,cls:"chan",when:"9999",txt:`Prochaine étape : ${next[1]}`,sub:next[3],btns:stepBtns(c,next[0])})}
  }
@@ -291,6 +291,7 @@ $("monB").addEventListener("click",e=>{if(!e.target.closest("[data-sent]")||!mon
 $("monLater").onclick=()=>{$("monDlg").close();$("monLater").textContent="Plus tard";window.SUNTECH_visitRefresh&&window.SUNTECH_visitRefresh()};
 $("monDlg").addEventListener("cancel",e=>{if(!monC?.monAlert)e.preventDefault()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-mon]");if(b)alertMon(b.dataset.mon)});
+window.SUNTECH_crmDP=(id,o)=>{const c=C.list.find(x=>x.id===id);if(!c)return;c.ch=c.ch||{};c.chd=c.chd||{};c.ch.dp=o.date;c.chd.dp=true;c.dpNum=o.num||c.dpNum||"";if(!c.chd.acc)c.ch.acc=o.acc;save();render()};
 window.SUNTECH_alertMon=alertMon;window.SUNTECH_monAlerted=id=>!!C.list.find(x=>x.id===id)?.monAlert;
 $("avisL").value=C.avis||"";$("avisL").oninput=()=>{C.avis=$("avisL").value.trim();save()};
 $("parrT").value=C.parr||PARR_DEF;$("parrT").oninput=()=>{C.parr=$("parrT").value;save()};
