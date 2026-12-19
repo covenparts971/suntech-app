@@ -1,7 +1,7 @@
 import re,sys
 s=open('/mnt/project-files/simulateur/index.html',encoding='utf-8').read()
 mod=open('dossier.html',encoding='utf-8').read()
-mod=open('crm.html',encoding='utf-8').read()+'\n'+mod
+mod=open('crm.html',encoding='utf-8').read()+'\n'+mod+'\n'+open('pres.html',encoding='utf-8').read()
 a='const bi=sims.indexOf(best),ri=sims.indexOf(r);'
 assert a in s
 s=s.replace(a,a+'window.SIMU={client:S.client,commune:S.commune,mail:S.mail,kitIndex:ri,kwc:r?r.kwc:0};',1)

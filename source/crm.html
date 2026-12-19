@@ -53,6 +53,12 @@
 <div id="team" style="display:grid;gap:8px"></div>
 <div class="btns"><button type="button" class="btn" id="teamAdd">+ Ajouter un monteur</button></div>
 </section>
+<section class="step"><h2>Avis et parrainage</h2>
+<div><label for="avisL">Lien d'avis Google de SunTech</label><input id="avisL" type="url" inputmode="url" placeholder="https://g.page/r/…/review"></div>
+<p class="hint" style="margin:0">Dans Google Business Profile, touchez « Demander des avis » et copiez le lien. Il est ajouté au message envoyé après la mise en service.</p>
+<div><label for="parrT">Message de parrainage</label><textarea id="parrT" rows="4"></textarea></div>
+<p class="hint" style="margin:0">{prenom} est remplacé par le prénom du client, {conseiller} par votre nom et votre téléphone. Ajoutez la récompense de parrainage quand elle sera fixée.</p>
+</section>
 <section class="step"><h2>Rapport au responsable</h2>
 <div><label for="mgrMail">E-mail du responsable</label><input id="mgrMail" type="email" inputmode="email" placeholder="À renseigner"></div>
 <div class="btns"><button type="button" class="btn pri" id="crmSend">Envoyer mon rapport</button></div>
@@ -135,10 +141,13 @@ const CHAN=[
 ["cons","Attestation Consuel visée","adm","Le Consuel peut passer contrôler. Une fois visée, téléchargez l'attestation."],
 ["edf","Attestation visée envoyée à EDF SEI","adm","Transmettez l'attestation visée à EDF SEI avec la demande (convention d'autoconsommation) pour la mise en service."],
 ["mes","Mise en service","cli","Prévenez le client et montrez-lui le suivi de production."],
-["rem","Dossier remis au client","cli","PV, attestation Consuel, notices et garanties (panneaux, onduleur, batterie), schéma électrique, contacts SAV."]];
+["rem","Dossier remis au client","cli","PV, attestation Consuel, notices et garanties (panneaux, onduleur, batterie), schéma électrique, contacts SAV."],
+["avis","Avis Google demandé","cli","Juste après la mise en service, quand le client est content. Le lien d'avis se règle dans « Avis et parrainage »."],
+["parr","Message de parrainage envoyé","cli","Une semaine après l'avis, proposez au client de recommander SunTech à ses proches."]];
+const PARR_DEF="Bonjour {prenom}, merci encore pour votre confiance ! Si vous êtes satisfait de votre installation solaire, pensez à nous recommander à vos proches, voisins ou collègues. Il leur suffit de m'appeler de votre part : {conseiller}.";
 const WHO={cli:"client",mon:"monteurs",adm:"bureau"};
 let C;try{C=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
-C=Object.assign({list:[],pct:"",fix:"",mgr:"",team:[]},C||{});
+C=Object.assign({list:[],pct:"",fix:"",mgr:"",team:[],avis:"",parr:""},C||{});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
 let month=new Date();month.setDate(1);let filt="all",edit=null;
 const agent=()=>{try{return JSON.parse(localStorage.getItem("suntech-agent")||"{}")}catch(e){return{}}};
@@ -148,6 +157,8 @@ function msgFor(c,kind,step){const a=agent(),pre=(c.nom||"").split(" ")[0],sig=`
  if(kind==="rdv")return`Bonjour ${pre}, je vous confirme notre rendez-vous du ${fr(c.rdv)} à ${frT(c.rdv)} pour l'étude de votre installation solaire. À bientôt ! ${sig}`;
  if(kind==="relance")return`Bonjour ${pre}, avez-vous pu réfléchir à notre proposition de kit solaire ? Je reste à votre disposition pour en parler. ${sig}`;
  if(step==="aff")return`Bonjour ${pre}, bonne nouvelle : votre déclaration préalable est accordée. Le panneau d'affichage doit être installé dès maintenant, bien visible depuis la rue, et rester en place pendant toute la durée des travaux. Le délai de recours de 2 mois commence le premier jour d'affichage. ${sig}`;
+ if(step==="avis")return`Bonjour ${pre}, votre installation solaire est en service. Votre avis compte beaucoup pour une entreprise locale comme la nôtre : pourriez-vous prendre une minute pour laisser un avis Google ?${C.avis?" "+C.avis:""} Merci beaucoup ! ${sig}`;
+ if(step==="parr")return(C.parr||PARR_DEF).replace(/\{prenom\}/g,pre).replace(/\{conseiller\}/g,`${a.nom||"SunTech Energy"}${a.tel?" au "+a.tel:""}`).replace(/\{nom\}/g,c.nom||"");
  if(step==="rem")return`Bonjour ${pre}, votre installation solaire est terminée. Nous vous remettons votre dossier : PV de réception, attestation Consuel, notices et garanties des panneaux, de l'onduleur et de la batterie, et nos contacts pour le service après-vente. Merci pour votre confiance ! ${sig}`;
  if(step==="mes"&&c.chd?.mes)return`Bonjour ${pre}, votre installation solaire est mise en service. Vous produisez maintenant votre propre électricité ! N'hésitez pas à nous appeler pour toute question. ${sig}`;
  if(step==="pv")return`Bonjour ${pre}, la pose est terminée. Nous passons avec vous le procès-verbal de réception des travaux. ${sig}`;
@@ -169,7 +180,7 @@ function monBtns(c,kind){const cr=crew(c),m=monMsg(c,kind),e=encodeURIComponent(
  const mails=cr.map(x=>x.mail).filter(Boolean).join(",");
  return cr.filter(x=>x.tel).map(x=>`<a class="btn sm" href="https://wa.me/${intl(x.tel)}?text=${e}" target="_blank" rel="noopener">WhatsApp ${esc((x.nom||"monteur").split(" ")[0])}</a>`).join("")+(mails?`<a class="btn sm" href="mailto:${esc(mails)}?subject=${encodeURIComponent((kind==="veille"?"Rappel pose demain – ":"Chantier ")+c.nom)}&body=${e}">E-mail</a>`:"")+(kind==="fiche"&&fiche(c)?.photos?.length?`<button type="button" class="btn sm" data-share="${esc(c.id)}">Partager avec photos</button>`:"")}
 function admBtns(k){return k==="dp"?`<a class="btn sm" href="#dp">Ouvrir la DP</a>`:k==="consD"?`<a class="btn sm" href="https://www.consuel.com" target="_blank" rel="noopener">consuel.com</a><a class="btn sm" href="#raccordement">Dossier SC 144A</a>`:k==="edf"||k==="cons"?`<a class="btn sm" href="#raccordement">Onglet Consuel et EDF SEI</a>`:""}
-function stepBtns(c,k){const w=CHAN.find(x=>x[0]===k)[2];if(k==="pv")return`<button type="button" class="btn sm pri" data-pv="${esc(c.id)}">${c.pv?.sig?"Voir le PV":"Faire signer le PV"}</button>`+monBtns(c,"pv");if(k==="pose")return contact(c,msgFor(c,"chan","pose"))+monBtns(c,"veille");if(w==="mon")return monBtns(c,"fiche");if(w==="cli")return contact(c,msgFor(c,"chan",k));return admBtns(k)}
+function stepBtns(c,k){const w=CHAN.find(x=>x[0]===k)[2];if(k==="pv")return`<button type="button" class="btn sm pri" data-pv="${esc(c.id)}">${c.pv?.sig?"Voir le PV":"Faire signer le PV"}</button>`+monBtns(c,"pv");if(k==="pose")return contact(c,msgFor(c,"chan","pose"))+monBtns(c,"veille");if(w==="mon")return monBtns(c,"fiche");if(k==="avis"||k==="parr")return contact(c,msgFor(c,"chan",k)).replace(/<a class="btn sm" href="(https:\/\/wa|sms)/g,`<a class="btn sm" data-mark="${esc(c.id)}:${k}" href="$1`)+(k==="avis"&&!C.avis?`<span class="hint">Ajoutez votre lien d'avis Google dans « Avis et parrainage ».</span>`:"");if(w==="cli")return contact(c,msgFor(c,"chan",k));return admBtns(k)}
 function todos(){const t=today(),out=[];
  for(const c of C.list){
   if(c.rdv&&c.st==="rdv"){const d=c.rdv.slice(0,10);if(d===t||d===addDays(t,1))out.push({c,cls:"",when:d,txt:`RDV ${d===t?"aujourd'hui":"demain"} à ${frT(c.rdv)}`,sub:c.adr||c.com||"",msg:msgFor(c,"rdv")});else if(d<t)out.push({c,cls:"late",when:d,txt:"RDV passé : indiquer le résultat",sub:fr(c.rdv),msg:null})}
@@ -179,7 +190,8 @@ function todos(){const t=today(),out=[];
    if(pd===addDays(t,1)&&!c.chd?.pose){out.push({c,cls:"chan",when:pd,txt:"Pose demain : rappeler le client et les monteurs",sub:[c.adr,c.com].filter(Boolean).join(", "),btns:stepBtns(c,"pose")});hit=true}
    if(c.chd?.pose&&!c.chd?.pv){out.push({c,cls:"late",when:c.ch?.pose||t,txt:"Pose faite : PV de réception et photos de fin à faire",sub:"Indispensable avant le Consuel",btns:stepBtns(c,"pv")});hit=true}
    if(!hit)for(const [k,l,w] of CHAN){const d=c.ch?.[k],done=c.chd?.[k];if(d&&!done&&d<=addDays(t,3)){out.push({c,cls:d<t?"late":"chan",when:d,txt:`${l} ${d<t?"en retard, à confirmer":"le "+fr(d)}`,sub:`Côté ${WHO[w]}`,btns:stepBtns(c,k)});hit=true;break}}
-   const next=CHAN.find(([k])=>!c.chd?.[k]);if(!hit&&next&&!c.ch?.[next[0]])out.push({c,cls:"chan",when:"9999",txt:`Prochaine étape : ${next[1]}`,sub:next[3],btns:stepBtns(c,next[0])})}
+   const next=CHAN.find(([k])=>!c.chd?.[k]);if(next&&next[0]==="parr"&&c.ch?.avis&&addDays(c.ch.avis,7)>t)hit=true;if(next&&next[0]==="avis"&&c.chd?.mes){out.push({c,cls:"chan",when:t,txt:"Installation en service : demander un avis Google",sub:"Le message part en un clic, l'étape se coche toute seule",btns:stepBtns(c,"avis")});hit=true}
+   if(!hit&&next&&!c.ch?.[next[0]])out.push({c,cls:"chan",when:"9999",txt:`Prochaine étape : ${next[1]}`,sub:next[3],btns:stepBtns(c,next[0])})}
  }
  return out.sort((a,b)=>a.when<b.when?-1:1)}
 function render(){
@@ -280,6 +292,10 @@ $("monLater").onclick=()=>{$("monDlg").close();$("monLater").textContent="Plus t
 $("monDlg").addEventListener("cancel",e=>{if(!monC?.monAlert)e.preventDefault()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-mon]");if(b)alertMon(b.dataset.mon)});
 window.SUNTECH_alertMon=alertMon;window.SUNTECH_monAlerted=id=>!!C.list.find(x=>x.id===id)?.monAlert;
+$("avisL").value=C.avis||"";$("avisL").oninput=()=>{C.avis=$("avisL").value.trim();save()};
+$("parrT").value=C.parr||PARR_DEF;$("parrT").oninput=()=>{C.parr=$("parrT").value;save()};
+document.addEventListener("click",e=>{const a=e.target.closest("[data-mark]");if(!a)return;const [id,k]=a.dataset.mark.split(":");const c=C.list.find(x=>x.id===id);if(!c)return;c.ch=c.ch||{};c.chd=c.chd||{};c.chd[k]=true;c.ch[k]=c.ch[k]||today();save();
+ if($("crmDlg").open&&edit===c){const i=document.querySelector(`[data-chd="${k}"]`),d=document.querySelector(`[data-ch="${k}"]`);if(i)i.checked=true;if(d&&!d.value)d.value=today();chanBtns()}setTimeout(render,500)});
 function csv(){const H=["Nom","Téléphone","E-mail","Commune","Adresse","RDV","Statut","Motif","Relance","Origine","Kit","Montant","Date de vente",...CHAN.map(x=>x[1]),"Notes"];const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
  const rows=C.list.map(c=>[c.nom,c.tel,c.mail,c.com,c.adr,c.rdv,ST[c.st],[c.why,c.whyT].filter(Boolean).join(" – "),c.rel,c.src,c.kit,c.mt,c.dv,...CHAN.map(([k])=>(c.ch?.[k]||"")+(c.chd?.[k]?" (fait)":"")),c.note].map(q).join(";"));
  return"\ufeff"+[H.map(q).join(";"),...rows].join("\r\n")}
