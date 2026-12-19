@@ -275,6 +275,13 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
 .trk .r{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
 .trk .r small{display:block;color:var(--mute);font-size:13px}
 .leaflet-container{font:inherit}
+.hbtn{margin-left:auto;flex:none;min-height:36px;min-width:36px;padding:0 12px;border-radius:999px;border:1px solid var(--navy);background:transparent;color:var(--navy);font:700 14px "Source Sans 3",sans-serif;cursor:pointer}
+.vi{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;cursor:pointer;border:0;font:inherit;text-align:left;width:100%;color:var(--ink)}
+.vi.ok{background:color-mix(in srgb,var(--forest) 12%,transparent)}.vi.no{background:color-mix(in srgb,var(--red) 12%,transparent)}
+.vi b{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px}.vi.ok b{background:var(--forest)}.vi.no b{background:var(--red)}
+.vi small{display:block;color:var(--mute);font-size:13px}
+.doc{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:6px;background:var(--bg)}.doc.no{border-color:var(--red)}.doc img{width:100%;max-height:120px;object-fit:cover;border-radius:6px}
+.doc label{margin:0}
 #camO text{stroke:#000;stroke-width:3px;paint-order:stroke;fill:#ffc21a;font:700 13px "Source Sans 3",sans-serif}
 .vlab{background:#173b78;color:#fff;border-radius:6px;padding:1px 6px;font-weight:700;font-size:12px;white-space:nowrap;border:0;box-shadow:none}
 @media print{
@@ -332,6 +339,25 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
 <div class="btns"><button type="button" class="btn sm" id="sigClr">Effacer les signatures</button><button type="button" class="btn pri" id="sigOk">Valider la commande</button></div>
 <div class="info" id="sigSt"></div>
 </div>
+</div>
+<div class="step" id="visitStep" style="margin-top:16px"><h2><span>5</span>Première visite : rien oublier</h2>
+<p class="hint" style="margin:0">Dès la signature, tout ce qui est nécessaire pour la DP, le Consuel et EDF doit être réuni pendant cette visite. Les éléments en rouge manquent encore. Touchez-en un pour y aller.</p>
+<div id="vList" class="trk"></div>
+<h3 style="font-size:17px;color:var(--navy);margin:8px 0 0">Pièces du client à photographier</h3>
+<div id="vDocs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px"></div>
+<h3 style="font-size:17px;color:var(--navy);margin:8px 0 0">Relevés techniques</h3>
+<div class="two">
+<div><label for="vLoc">Emplacement onduleur et batterie</label><input id="vLoc" data-bind="visit.loc" placeholder="Ex. garage, mur nord"></div>
+<div><label for="vDist">Distance onduleur – tableau</label><div class="unit"><input id="vDist" type="number" step="0.5" min="0" inputmode="decimal" data-bind="visit.dist" data-num><span>m</span></div></div>
+<div><label for="vRoof">État de la toiture et de la charpente</label><select id="vRoof" data-bind="visit.roof"><option value="">À contrôler</option><option>Bon état</option><option>À surveiller (noter en remarque)</option><option>Mauvais : réparation avant pose</option></select></div>
+<div><label for="vAcc">Accès au toit</label><select id="vAcc" data-bind="visit.acc"><option value="">À contrôler</option><option>Échelle suffisante</option><option>Échafaudage nécessaire</option><option>Nacelle nécessaire</option></select></div>
+</div>
+<label class="chk"><input type="checkbox" id="vCopro" data-bind="visit.copro">Pas de copropriété ni de lotissement à règlement (sinon, accord joint)</label>
+<label class="chk"><input type="checkbox" id="vOwner" data-bind="visit.owner">Le signataire est propriétaire (sinon, accord écrit du propriétaire en photo)</label>
+<div><label for="vRem">Remarques pour la pose</label><textarea id="vRem" data-bind="visit.rem"></textarea></div>
+<label>Signature du mandat par le client (DP, Consuel, EDF)</label><canvas id="sigM" class="cv" width="900" height="300" style="background:#fff;cursor:crosshair;max-height:180px"></canvas>
+<div class="btns"><button type="button" class="btn sm" id="sigMClr">Effacer</button><button type="button" class="btn pri big-btn" id="vClose">Clôturer la visite</button></div>
+<div id="vSt" class="info"></div>
 </div>
 <div class="sheetsBar"><h2 style="font-size:22px;color:var(--navy);margin-right:auto">Le bon à imprimer</h2>
 <div class="btns"><button type="button" class="btn" id="bMailCopy">Copier l'e-mail pour le client</button><button type="button" class="btn pri big-btn" id="bPrint">Imprimer / PDF</button></div></div>
@@ -504,6 +530,8 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
 </div></div>
 
 <div id="printArea"></div>
+<div id="vBanner" hidden style="position:fixed;left:12px;right:12px;bottom:12px;z-index:1000;background:#d23a2e;color:#fff;border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 4px 14px rgba(0,0,0,.3);font-weight:600"><span id="vBanT" style="flex:1;min-width:200px"></span><button type="button" class="btn sm" id="vBanB" style="background:#fff;color:#d23a2e;border:0">Voir la liste</button></div>
+<dialog id="stepHelp" aria-labelledby="shT"><div class="hhead"><h2 id="shT">Aide</h2><button type="button" class="btn sm" id="shX">Fermer</button></div><div class="hbody" id="shB"></div></dialog>
 <dialog id="cam" aria-labelledby="camT" style="width:min(960px,calc(100% - 12px))">
 <div class="hhead"><h2 id="camT">Prise de vue</h2><button type="button" class="btn sm" id="camX">Fermer</button></div>
 <div style="padding:12px;display:grid;gap:10px">
@@ -544,6 +572,7 @@ const DEF={
  elec:{mode:"total",pdl:"",sous:9,ph:"mono",oMar:"",oP:6,mppt:2,str:"2 × 5",voc:"",isc:"",bMar:"",bKwh:10.4,dc:"Câble solaire H1Z2Z2-K 6 mm², connecteurs MC4 de même marque, interrupteur-sectionneur DC et parafoudre DC en coffret",ac:"Disjoncteur dédié + interrupteur différentiel 30 mA type A en tableau, parafoudre AC type 2",ter:"Cadres et structure reliés à la terre (cuivre 6 mm² mini), liaison équipotentielle",sec:false},
  inst:{rs:"SunTech Energy SAS",sir:"",qual:"",tel:"",mail:"",adr:"97300 Cayenne",sig:"",rcs:"",assur:"",police:"",med:"",cgv:"",noRge:true},
  bc:{kit:-2,lines:[],remise:0,acompte:0,delai:"Pose dans les 8 semaines suivant l'accord de la déclaration préalable",condDP:true,condFin:false,lieu:"",vend:"",accept:false,sigC:"",sigV:"",sigT:"",hash:"",num:""},
+ visit:{loc:"",dist:0,roof:"",acc:"",copro:false,owner:false,rem:"",sigM:"",closed:"",docs:{}},
  trk:{},aSheets:{schema:true,sc144:true,mandat:true,edf:true,suivi:true}
 };
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -562,7 +591,7 @@ function route(){const h=location.hash.slice(1);const k=VIEWS[h]?h:"simulation";
  $("dFileBar").hidden=k==="simulation";
  if(k==="dp"){initMap();setTimeout(()=>map&&map.invalidateSize(),50);buildDP()}
  if(k==="raccordement"){syncElec();buildAdm()}
- if(k==="commande"){syncBC();buildBC()}
+ if(k==="commande"){syncBC();buildBC();renderVisit();drawSigM()}
 }
 addEventListener("hashchange",route);
 
@@ -1040,7 +1069,7 @@ function buildAdm(){
 <tr><th>Stockage</th><td>${+e.bKwh?`${v(e.bMar)} ${num(e.bKwh,1)} kWh`:"Aucun"}</td></tr>
 <tr><th>Protections AC</th><td>${esc(e.ac)}</td></tr>
 <tr><th>Terre</th><td>${esc(e.ter)}</td></tr></table><p style="font-size:9pt">Envoyer avec le schéma unifilaire et l'attestation de conformité signée, via l'espace installateur Consuel. L'attestation visée est à transmettre à EDF SEI pour la mise en service.</p>`));
- if(D.aSheets.mandat!==false)parts.push(asheet("Mandat","Mandat de représentation",`<p style="margin-top:4mm">Je soussigné(e) <b>${v(who)}</b>, demeurant ${v(c.adr||addrLine())},</p><p>propriétaire du logement situé ${v(addrLine())}${D.parcel?` (parcelle ${esc(parcelRef())})`:""}, point de livraison n° ${v(e.pdl)},</p><p>donne mandat à la société <b>${esc(i.rs)}</b>${i.sir?`, SIRET ${esc(i.sir)}`:""}, ${esc(i.adr)}, représentée par ${v(i.sig)},</p><p>pour accomplir en mon nom et pour mon compte les démarches suivantes, liées à l'installation photovoltaïque de ${num(k,2)} kWc${+e.bKwh?` avec batterie de ${num(e.bKwh,1)} kWh`:""} :</p><ul><li>dépôt et suivi de la déclaration préalable de travaux auprès de la mairie ;</li><li>demande d'attestation de conformité auprès du Consuel ;</li><li>${e.mode==="surplus"?"demande de raccordement auprès d'EDF SEI":"signature et transmission de la convention d'autoconsommation auprès d'EDF SEI"} ;</li><li>échanges avec ces organismes et réception des courriers correspondants.</li></ul><p>Ce mandat ne permet pas de signer en mon nom un contrat de fourniture ou d'achat d'électricité sans mon accord. Il prend fin à la mise en service de l'installation.</p><p>Fait à ${esc(D.parcel?.commune||D.site.commune||"……")}, le ${today()}</p><div class="sig"><div>Le mandant<br><small>« Bon pour mandat », signature</small></div><div>Le mandataire<br><small>signature et cachet</small></div></div>`));
+ if(D.aSheets.mandat!==false)parts.push(asheet("Mandat","Mandat de représentation",`<p style="margin-top:4mm">Je soussigné(e) <b>${v(who)}</b>, demeurant ${v(c.adr||addrLine())},</p><p>propriétaire du logement situé ${v(addrLine())}${D.parcel?` (parcelle ${esc(parcelRef())})`:""}, point de livraison n° ${v(e.pdl)},</p><p>donne mandat à la société <b>${esc(i.rs)}</b>${i.sir?`, SIRET ${esc(i.sir)}`:""}, ${esc(i.adr)}, représentée par ${v(i.sig)},</p><p>pour accomplir en mon nom et pour mon compte les démarches suivantes, liées à l'installation photovoltaïque de ${num(k,2)} kWc${+e.bKwh?` avec batterie de ${num(e.bKwh,1)} kWh`:""} :</p><ul><li>dépôt et suivi de la déclaration préalable de travaux auprès de la mairie ;</li><li>demande d'attestation de conformité auprès du Consuel ;</li><li>${e.mode==="surplus"?"demande de raccordement auprès d'EDF SEI":"signature et transmission de la convention d'autoconsommation auprès d'EDF SEI"} ;</li><li>échanges avec ces organismes et réception des courriers correspondants.</li></ul><p>Ce mandat ne permet pas de signer en mon nom un contrat de fourniture ou d'achat d'électricité sans mon accord. Il prend fin à la mise en service de l'installation.</p><p>Fait à ${esc(D.parcel?.commune||D.site.commune||"……")}, le ${today()}</p><div class="sig"><div>Le mandant<br><small>« Bon pour mandat », signature</small>${D.visit.sigM?`<br><img src="${D.visit.sigM}" style="height:22mm" alt="Signature du mandant">`:""}</div><div>Le mandataire<br><small>signature et cachet</small></div></div>`));
  if(D.aSheets.edf!==false){const sur=e.mode==="surplus";parts.push(asheet("EDF SEI",sur?"Demande de raccordement – fiche de préparation":"Convention d'autoconsommation – fiche de préparation",`<table>
 <tr><th>Démarche</th><td>${sur?"Demande de raccordement d'une installation en autoconsommation avec injection du surplus, sans contrat d'achat (vente réservée aux installations posées par un installateur qualifié)":"Convention d'autoconsommation totale sans injection (EDF SEI REF 14)"}</td></tr>
 <tr><th>Où</th><td>${sur?"Portail raccordement EDF : portail-raccordement.edf.fr (accès depuis ${edfSite()}, Particulier > Je demande un raccordement)":"Formulaire de convention EDF SEI de votre territoire, à renvoyer signé et paraphé à chaque page"}</td></tr>
@@ -1064,7 +1093,7 @@ const eur=n=>Number(n||0).toLocaleString("fr-FR",{minimumFractionDigits:2,maximu
 const getB=path=>path.split(".").reduce((o,k)=>o?.[k],D);
 const setB=(path,v)=>{const ks=path.split("."),last=ks.pop();ks.reduce((o,k)=>o[k],D)[last]=v};
 function syncBind(){document.querySelectorAll("[data-bind]").forEach(el=>{if(el===document.activeElement)return;const v=getB(el.dataset.bind);if(el.type==="checkbox")el.checked=!!v;else el.value=v??""})}
-document.querySelectorAll("[data-bind]").forEach(el=>el.addEventListener(el.type==="checkbox"?"change":"input",()=>{const v=el.type==="checkbox"?el.checked:el.hasAttribute("data-num")?(+el.value||0):el.value;setB(el.dataset.bind,v);if(D.bc.sigT&&el.closest("#v-bc"))unsign();save();bcTotals();clearTimeout(buildBC.t);buildBC.t=setTimeout(buildBC,500)}));
+document.querySelectorAll("[data-bind]").forEach(el=>el.addEventListener(el.type==="checkbox"?"change":"input",()=>{const v=el.type==="checkbox"?el.checked:el.hasAttribute("data-num")?(+el.value||0):el.value;setB(el.dataset.bind,v);if(D.bc.sigT&&el.closest("#v-bc")&&!el.closest("#visitStep"))unsign();if(el.closest("#visitStep")&&D.visit.closed){D.visit.closed=""}renderVisit();save();bcTotals();clearTimeout(buildBC.t);buildBC.t=setTimeout(buildBC,500)}));
 function kitLine(i){const k=simuKits()[i];return k?{d:`${k.nom} : ${Math.round(k.kwc*1000/660)} panneaux 660 Wc (${num(k.kwc,2)} kWc), onduleur hybride${k.bat?`, batterie ${num(k.bat,1)} kWh`:""}, fixations, câblage, coffrets de protection, pose, mise en service, démarches DP, Consuel et EDF`,q:1,pu:k.prix,kit:true}:null}
 function bcInit(){if(D.bc.kit===-2){const s=window.SIMU;D.bc.kit=s&&s.kitIndex>=0?s.kitIndex:1;const l=kitLine(D.bc.kit);D.bc.lines=l?[l]:[]}}
 function syncBC(){bcInit();const K=simuKits();$("bKit").innerHTML=K.map((k,i)=>`<option value="${i}">${esc(k.nom)} – ${eur(k.prix)}</option>`).join("")+'<option value="-1">Sur mesure (lignes libres)</option>';$("bKit").value=String(D.bc.kit);syncBind();renderLines();drawSig();sigState()}
@@ -1078,10 +1107,10 @@ function totals(){const sub=D.bc.lines.reduce((a,l)=>a+(+l.q||0)*(+l.pu||0),0),t
 function bcTotals(){const t=totals();$("bTot").innerHTML=`Total : <b>${eur(t.tot)}</b>${D.bc.remise?` (après remise de ${eur(D.bc.remise)})`:""}. ${tvaTxt()}${t.aco?`<br>Acompte de ${eur(t.aco)}, exigible au plus tôt 7 jours après la signature.`:""}`}
 /* signature au doigt */
 const sig={};
-function sigPad(id,key){const c=$(id),x=c.getContext("2d");let on=false,last=null;sig[key]={c,x,dirty:false};
- c.addEventListener("pointerdown",e=>{if(D.bc.sigT)return;on=true;c.setPointerCapture(e.pointerId);last=cvPoint(c,e);e.preventDefault()});
+function sigPad(id,key,store=d=>{D.bc[key]=d},locked=()=>!!D.bc.sigT){const c=$(id),x=c.getContext("2d");let on=false,last=null;sig[key]={c,x,dirty:false};
+ c.addEventListener("pointerdown",e=>{if(locked())return;on=true;c.setPointerCapture(e.pointerId);last=cvPoint(c,e);e.preventDefault()});
  c.addEventListener("pointermove",e=>{if(!on)return;const p=cvPoint(c,e);x.strokeStyle="#0b2a66";x.lineWidth=4;x.lineCap="round";x.lineJoin="round";x.beginPath();x.moveTo(...last);x.lineTo(...p);x.stroke();last=p;sig[key].dirty=true});
- const end=()=>{if(!on)return;on=false;D.bc[key]=c.toDataURL("image/png");save()};c.addEventListener("pointerup",end);c.addEventListener("pointercancel",end)}
+ const end=()=>{if(!on)return;on=false;store(c.toDataURL("image/png"));save()};c.addEventListener("pointerup",end);c.addEventListener("pointercancel",end)}
 sigPad("sigC","sigC");sigPad("sigV","sigV");
 async function drawSig(){for(const k of["sigC","sigV"]){const {c,x}=sig[k];x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.strokeStyle="#ccd";x.beginPath();x.moveTo(30,c.height-50);x.lineTo(c.width-30,c.height-50);x.stroke();const im=await img(D.bc[k]);if(im)x.drawImage(im,0,0)}}
 function unsign(){D.bc.sigT="";D.bc.hash="";sigState()}
@@ -1092,7 +1121,7 @@ $("sigOk").onclick=async()=>{const miss=[];if(!D.client.nom)miss.push("le nom du
  if(miss.length){$("sigSt").className="warnb";$("sigSt").textContent="Il manque : "+miss.join(", ")+".";return}
  const d=new Date();if(!D.bc.num)D.bc.num="BC-"+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0");
  D.bc.sigT=d.toISOString();D.bc.hash=await sha(bcContent());save();sigState();buildBC()};
-function sigState(){const t=D.bc.sigT;$("sigSt").className=t?"okb":"info";$("sigSt").innerHTML=t?`<b>Commande ${esc(D.bc.num)} validée</b> le ${new Date(t).toLocaleString("fr-FR")}. Fin du délai de rétractation : ${addD(t.slice(0,10),14)}. Toute modification annule la validation.`:"Faites signer le client et le commercial, puis « Valider la commande ». La date et l'heure sont enregistrées."}
+function sigState(){setTimeout(renderVisit,0);const t=D.bc.sigT;$("sigSt").className=t?"okb":"info";$("sigSt").innerHTML=t?`<b>Commande ${esc(D.bc.num)} validée</b> le ${new Date(t).toLocaleString("fr-FR")}. Fin du délai de rétractation : ${addD(t.slice(0,10),14)}. Toute modification annule la validation.`:"Faites signer le client et le commercial, puis « Valider la commande ». La date et l'heure sont enregistrées."}
 function buildBC(){bcInit();const t=totals(),c=D.client,i=D.inst,b=D.bc,v=x=>x?esc(x):'<span style="color:#b00">à compléter</span>',signed=!!b.sigT,dt=signed?new Date(b.sigT):new Date();
  const head=`<table><tr><th>Vendeur</th><td><b>${esc(i.rs)}</b>, ${esc(i.adr)}<br>SIRET ${v(i.sir)} – ${v(i.rcs)}<br>${esc(i.tel)} ${esc(i.mail)}${i.qual?"<br>Qualification : "+esc(i.qual):""}<br>Assurance décennale : ${v(i.assur)}, police ${v(i.police)}</td></tr><tr><th>Client</th><td><b>${v([c.pre,c.nom].join(" ").trim())}</b><br>${v(c.adr)}<br>${esc(c.tel)} ${esc(c.mail)}</td></tr><tr><th>Lieu des travaux</th><td>${v(D.site.addr||c.adr)}</td></tr></table>`;
  const lines=`<table><tr><th style="width:auto">Désignation</th><th style="width:12mm">Qté</th><th style="width:28mm">PU TTC</th><th style="width:28mm">Total TTC</th></tr>${b.lines.map(l=>`<tr><td>${esc(l.d)}</td><td>${num(l.q)}</td><td>${eur(l.pu)}</td><td>${eur(l.q*l.pu)}</td></tr>`).join("")}${b.remise?`<tr><td colspan="3" style="text-align:right">Remise</td><td>− ${eur(b.remise)}</td></tr>`:""}<tr><td colspan="3" style="text-align:right"><b>Total à payer</b></td><td><b>${eur(t.tot)}</b></td></tr></table><p style="font-size:9pt">${tvaTxt()} Prix ferme, pose et démarches administratives comprises.</p>`;
@@ -1105,12 +1134,74 @@ function buildBC(){bcInit();const t=totals(),c=D.client,i=D.inst,b=D.bc,v=x=>x?e
 $("bPrint").onclick=()=>{buildBC();printSheets($("bSheets"))};
 $("bMailCopy").onclick=()=>{const t=totals(),c=D.client;const txt=`Bonjour ${[c.pre,c.nom].join(" ").trim()},\n\nVeuillez trouver ci-joint votre bon de commande ${D.bc.num||""} pour votre installation solaire (${D.bc.lines[0]?.d.split(":")[0]||"kit solaire"}), d'un montant de ${eur(t.tot)}, ainsi que le formulaire de rétractation.\n\nVous disposez de 14 jours après la signature pour vous rétracter${D.bc.sigT?`, soit jusqu'au ${addD(D.bc.sigT.slice(0,10),14)}`:""}.\n\nNous nous occupons de la déclaration préalable en mairie, du Consuel et des démarches EDF.\n\nCordialement,\n${D.bc.vend||""}\n${D.inst.rs}${D.inst.tel?"\n"+D.inst.tel:""}`;copy(txt);$("bMailSt").textContent="E-mail copié : collez-le dans votre messagerie et joignez le PDF du bon."+(c.mail?` Adresse du client : ${c.mail}.`:"")};
 
+/* ---------- première visite ---------- */
+const DOCS=[["id","Pièce d'identité du client",1],["prop","Taxe foncière ou titre de propriété",1],["edf","Facture EDF récente (n° PDL visible)",1],["cpt","Compteur EDF",1],["tab","Tableau électrique intérieur",1],["rib","RIB (si financement ou prélèvement)",0],["autre","Accord propriétaire / copropriété",0]];
+function go(hash,id){location.hash=hash;setTimeout(()=>{const el=$(id);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});(el.matches("input,select,textarea,button")?el:el.querySelector("input,select,textarea,button"))?.focus({preventScroll:true})}},250)}
+function visitItems(){const M=model(),v=D.visit,e=D.elec,c=D.client;return[
+ ["Bon de commande signé",!!D.bc.sigT,"commande","sigOk"],
+ ["Coordonnées du client (nom, adresse, téléphone)",!!(c.nom&&(c.adr||D.site.addr)&&c.tel),"commande","bNom"],
+ ["Adresse du chantier et parcelle cadastrale",!!D.parcel,"dp","dAddr"],
+ ["Toit sélectionné sur la carte",!!D.bati,"dp","map"],
+ ["Panneaux du kit placés sur le toit",!!(M&&M.panels.length>=Math.round(+D.pan.n||0)),"dp","pInfo"],
+ ["Photo de façade et mesure des hauteurs",!!(D.ph.fac&&D.facPts.length>=4),"dp","facF"],
+ ["Photo de près (DPC7) avec point de vue",!!(D.ph.near&&D.views.near),"dp","phN"],
+ ["Photo de loin (DPC8) avec point de vue",!!(D.ph.far&&D.views.far),"dp","phF"],
+ ["Photo du toit (DPC6) avec les 4 coins",!!(D.ph.ins&&D.insPts.length===4),"dp","phI"],
+ ["N° de PDL (14 chiffres)",/^\d{14}$/.test(String(e.pdl).replace(/\s/g,"")),"raccordement","ePdl"],
+ ["Puissance souscrite et branchement",+e.sous>0&&!!e.ph,"raccordement","eSous"],
+ ...DOCS.filter(d=>d[2]).map(d=>[d[1]+" (photo)",!!v.docs[d[0]],"commande","doc_"+d[0]]),
+ ["Emplacement onduleur/batterie et distance au tableau",!!(v.loc&&+v.dist>0),"commande","vLoc"],
+ ["État de la toiture et accès au toit",!!(v.roof&&v.acc),"commande","vRoof"],
+ ["Propriété et copropriété vérifiées",!!(v.copro&&v.owner)||!!v.docs.autre,"commande","vCopro"],
+ ["Mandat signé par le client",!!v.sigM,"commande","sigM"]]}
+function renderVisit(){const it=visitItems(),miss=it.filter(x=>!x[1]);
+ $("vList").innerHTML=it.map((x,i)=>`<button type="button" class="vi ${x[1]?"ok":"no"}" data-vi="${i}"><b>${x[1]?"✓":"!"}</b><span>${esc(x[0])}${x[1]?"":`<small>À faire : touchez pour y aller</small>`}</span></button>`).join("");
+ $("vDocs").innerHTML=DOCS.map(([k,l,req])=>`<div class="doc ${req&&!D.visit.docs[k]?"no":""}" id="doc_${k}"><label>${esc(l)}${req?"":" <small>(facultatif)</small>"}</label>${D.visit.docs[k]?`<img src="${D.visit.docs[k]}" alt="${esc(l)}">`:""}<div class="btns"><label class="btn sm" style="display:inline-flex;align-items:center">${D.visit.docs[k]?"Reprendre":"Prendre en photo"}<input type="file" accept="image/*" capture="environment" data-doc="${k}" hidden></label>${D.visit.docs[k]?`<button type="button" class="btn sm" data-docdel="${k}">Retirer</button>`:""}</div></div>`).join("");
+ const closed=D.visit.closed;$("vSt").className=closed?"okb":miss.length?"warnb":"okb";
+ $("vSt").innerHTML=closed?`<b>Visite clôturée</b> le ${new Date(closed).toLocaleString("fr-FR")}. Dossier complet.`:miss.length?`<b>${miss.length} élément${miss.length>1?"s":""} manquant${miss.length>1?"s":""}.</b> La visite ne peut pas être clôturée tant que le dossier est incomplet.`:"Tout est réuni : vous pouvez clôturer la visite.";
+ $("vClose").disabled=!!closed;
+ const show=!!D.bc.sigT&&!closed&&miss.length>0;$("vBanner").hidden=!show;if(show)$("vBanT").textContent=`Client signé : ${miss.length} élément${miss.length>1?"s":""} à réunir avant de quitter le client (${miss.slice(0,2).map(x=>x[0].toLowerCase()).join(", ")}${miss.length>2?"…":""})`;
+ document.body.style.paddingBottom=show?"80px":""}
+$("vList").addEventListener("click",e=>{const b=e.target.closest("[data-vi]");if(!b)return;const x=visitItems()[+b.dataset.vi];go(x[2],x[3])});
+$("vDocs").addEventListener("change",async e=>{const k=e.target.dataset.doc;if(!k||!e.target.files[0])return;D.visit.docs[k]=await readImg(e.target.files[0],1300);D.visit.closed="";save();renderVisit()});
+$("vDocs").addEventListener("click",e=>{const k=e.target.dataset?.docdel;if(!k)return;delete D.visit.docs[k];D.visit.closed="";save();renderVisit()});
+$("vBanB").onclick=()=>go("commande","visitStep");
+sigPad("sigM","sigM",d=>{D.visit.sigM=d;D.visit.closed="";renderVisit()},()=>!!D.visit.closed);
+$("sigMClr").onclick=()=>{D.visit.sigM="";sig.sigM.dirty=false;const {c,x}=sig.sigM;x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);save();renderVisit()};
+async function drawSigM(){const {c,x}=sig.sigM;x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);const im=await img(D.visit.sigM);if(im)x.drawImage(im,0,0)}
+$("vClose").onclick=()=>{const miss=visitItems().filter(x=>!x[1]);if(miss.length){$("vSt").className="warnb";$("vSt").innerHTML="<b>Impossible de clôturer.</b> Il manque : "+miss.map(x=>esc(x[0])).join(" ; ")+".";$("vSt").scrollIntoView({block:"center"});return}D.visit.closed=new Date().toISOString();save();renderVisit();toast("Visite clôturée : dossier complet.")};
+setInterval(renderVisit,4000);
+
+/* ---------- aide par étape ---------- */
+const HELP={
+"La maison":["Notez le nom du client et sa commune.","Surface habitable : celle de la maison. Toit disponible : seulement la partie sans ombre et bien exposée (environ 4,5 m² par kWc).","Comptez toutes les personnes qui vivent dans la maison."],
+"Les équipements":["Faites le tour de la maison avec le client et comptez chaque appareil avec + et −.","Cochez « quelqu'un est à la maison en journée » pour le télétravail ou les retraités : le solaire rapporte davantage.","Un message signale un écart avec les factures : revérifiez les climatiseurs, le chauffe-eau et la piscine."],
+"Les factures EDF":["Choisissez comment le client paie : tous les 2 mois, chaque mois, ou mensualisé.","Saisissez les montants des 3 dernières factures, ou la mensualité. Le mieux : la consommation annuelle en kWh de la facture de régularisation."],
+"Envoyer la proposition":["Saisissez l'e-mail du client et vérifiez l'aperçu.","« Copier l'e-mail » puis collez-le dans votre messagerie si l'envoi direct n'est pas disponible."],
+"Le client":["Reprenez le client et le kit du simulateur en un toucher.","Le téléphone est obligatoire : il sert aux démarches EDF et Consuel.","Adresse du chantier : seulement si elle diffère de l'adresse du client."],
+"La commande":["Le kit choisi remplit la première ligne avec son prix.","Ajoutez une ligne pour toute option (renfort, tableau, câble long).","Acompte : jamais exigible avant 7 jours après la signature (vente à domicile).","Laissez cochée la réserve d'accord de la DP."],
+"L'entreprise":["À remplir une seule fois : les informations restent pour les bons suivants.","SIRET, assurance décennale et médiateur sont obligatoires sur un bon de commande à domicile.","Collez vos CGV dans le champ prévu : elles s'impriment avec le bon."],
+"Signatures":["Faites lire le bon et les CGV au client, puis cochez la case.","Le client signe au doigt dans le premier cadre, le commercial dans le second.","« Valider la commande » enregistre la date, l'heure et une empreinte du bon. Toute modification annule la validation.","Imprimez ou enregistrez le PDF et remettez-le au client avec le formulaire de rétractation."],
+"Première visite : rien oublier":["Cette liste s'active dès la signature : un bandeau rouge reste affiché tant qu'il manque quelque chose.","Touchez un élément rouge pour aller directement à l'endroit à remplir.","Photographiez chaque pièce du client avec le bouton « Prendre en photo ».","Faites signer le mandat au client : il permet à SunTech de faire la DP, le Consuel et EDF à sa place.","« Clôturer la visite » n'est possible que si tout est vert."],
+"Adresse et parcelle":["Tapez l'adresse et choisissez-la dans la liste : la carte se centre sur la maison.","La parcelle cadastrale et la zone du PLU s'affichent seules.","Si un secteur protégé (monument historique) apparaît, le délai passe à 2 mois et les photos sont obligatoires."],
+"La toiture":["Mode « Toucher la maison » : touchez le toit sur la vue satellite, son contour vient de l'IGN.","Si la maison n'apparaît pas, utilisez « Tracer le toit » et touchez chaque angle.","« Pivoter le faîtage » si la ligne rouge n'est pas dans le bon sens. « Changer de pan » pour poser les panneaux de l'autre côté.","Vérifiez les hauteurs avec la photo de façade : touchez le bas et le haut de la porte, le sol, l'égout, puis le faîtage."],
+"Les panneaux":["Le kit fixe le nombre de panneaux. La pose (portrait ou paysage) se choisit seule pour en placer le plus.","Un message rouge indique que le pan est trop petit : changez de pan ou réduisez la marge.","Indiquez la marque et le modèle réels : ils apparaissent sur les plans."],
+"Les photos":["Utilisez les boutons jaunes de prise de vue guidée : cadre, niveau, contrôle du flou et de la lumière.","Photo de près : depuis la rue. Photo de loin : la maison dans son environnement. Le GPS place le point de vue sur la carte.","Photo du toit : face au pan équipé, puis touchez ses 4 coins. Les panneaux sont posés automatiquement sur la photo."],
+"Le déclarant":["Le propriétaire qui signe la DP.","La description des travaux se remplit seule à partir du kit et du toit ; copiez-la dans le Cerfa 16702."],
+"Raccordement":["Autoconsommation totale : convention avec EDF SEI, sans injection.","Le n° de PDL (14 chiffres) et la puissance souscrite figurent sur la facture EDF.","La vente du surplus n'est pas possible : elle exige un installateur qualifié."],
+"Matériel":["Reprenez les fiches techniques de l'onduleur, des panneaux et de la batterie.","Uoc et Isc : sur la fiche des panneaux, multipliés par le nombre de panneaux en série pour l'Uoc.","Ces valeurs remplissent le schéma unifilaire et la fiche Consuel."],
+"Installateur":["Les informations de SunTech, utilisées sur le mandat et la fiche Consuel.","Le signataire du mandat est la personne qui représente SunTech."],
+"Suivi des démarches":["Saisissez chaque date dès qu'une étape est faite.","Les échéances (accord tacite de la DP, fin du recours des tiers) se calculent seules."]};
+function addHelp(){document.querySelectorAll(".step>h2").forEach(h=>{if(h.querySelector(".hbtn"))return;const t=[...h.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim();if(!HELP[t])return;const b=document.createElement("button");b.type="button";b.className="hbtn";b.textContent="? Aide";b.setAttribute("aria-label","Aide : "+t);b.onclick=()=>{$("shT").textContent=t;$("shB").innerHTML="<ol>"+HELP[t].map(x=>`<li>${esc(x)}</li>`).join("")+"</ol>";$("stepHelp").showModal()};h.append(b)})}
+$("shX").onclick=()=>$("stepHelp").close();
+addHelp();
+
 /* ---------- fichier dossier ---------- */
 $("dSave").onclick=()=>{const b=new Blob([JSON.stringify(D)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`dossier-${(D.client.nom||"client").replace(/[^\w-]+/g,"_")}.json`;document.body.append(a);a.click();a.remove();toast("Fichier enregistré dans vos téléchargements.")};
 $("dOpen").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{D=deep(clone(DEF),JSON.parse(r.result));refreshAll();syncElec();if(map)map.setView([D.site.lat,D.site.lon],19);toast("Dossier ouvert.")}catch(_){toast("Fichier illisible.")}};r.readAsText(f)};
 let undo=null;$("dNew").onclick=()=>{undo=JSON.stringify(D);const keep={inst:D.inst};D=deep(clone(DEF),keep);refreshAll();syncElec();$("dToast").innerHTML='Nouveau dossier. <button type="button" class="btn sm" id="dUndo">Annuler</button>';$("dUndo").onclick=()=>{D=JSON.parse(undo);refreshAll();syncElec();$("dToast").textContent=""}};
 
-syncForm();syncBind();refreshAll();route();
+syncForm();syncBind();refreshAll();route();renderVisit();drawSigM();
 }
 </script>
 

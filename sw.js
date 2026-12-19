@@ -1,6 +1,6 @@
 /* Service worker SunTech : appli disponible hors ligne (simulation, bon de commande).
    Les cartes et services IGN restent en ligne. Changer VERSION à chaque mise à jour. */
-const VERSION = "suntech-v1";
+const VERSION = "suntech-v2";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./favicon-32.png"];
 const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 self.addEventListener("install", e => {
