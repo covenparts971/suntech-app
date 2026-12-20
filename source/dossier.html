@@ -1,6 +1,8 @@
 <!-- ===== MODULE DOSSIER : DP urbanisme + Consuel + EDF SEI ===== -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
+.cgv h3{font-size:1.1em;margin:.8em 0 .3em;break-after:avoid;color:inherit}.cgv p{margin:.3em 0}.cgv ul{margin:.3em 0;padding-left:1.2em}.cgv table{width:100%;border-collapse:collapse;margin:.4em 0;break-inside:avoid}.cgv td,.cgv th,.sheet .cgv td,.sheet .cgv th{border:1px solid #999!important;padding:1px 3px!important;text-align:left;font-size:.95em!important;line-height:1.2!important}.cgv mark{background:#ffe9a8}
+
 .tabs{position:sticky;top:0;z-index:900;background:var(--band);display:flex;gap:4px;padding:8px max(5vw,16px) 0;overflow-x:auto;box-shadow:0 2px 6px rgba(0,0,0,.15)}
 .tabs a{color:#dbe4f5;text-decoration:none;font-weight:700;padding:8px 16px;border-radius:10px 10px 0 0;white-space:nowrap;min-height:44px;display:flex;align-items:center;gap:8px}
 .tabs a span{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ffc21a;color:#1b1400;font-size:13px}
@@ -110,7 +112,8 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
 <div><label for="bAdrI">Adresse</label><input id="bAdrI" data-bind="inst.adr"></div>
 <label class="chk"><input type="checkbox" id="bNoRge" data-bind="inst.noRge">Informer le client que l'entreprise n'est pas certifiée RGE</label>
 <div><label for="bMed">Médiateur de la consommation (nom, site)</label><input id="bMed" data-bind="inst.med"></div>
-<div><label for="bCgv">Conditions générales de vente</label><textarea id="bCgv" data-bind="inst.cgv" placeholder="Collez ici vos CGV : elles seront imprimées avec le bon."></textarea></div>
+<div><label>Conditions générales de vente</label><p class="hint" style="margin:0 0 6px">Les CGV de SunTech sont intégrées et imprimées avec chaque bon, complétées avec les informations ci-dessus. Les mentions surlignées restent à compléter.</p><div class="btns" style="margin:0"><button type="button" class="btn" id="cgvOpen">Voir les CGV</button></div>
+<details style="margin-top:8px"><summary style="cursor:pointer">Remplacer par un autre texte (facultatif)</summary><textarea id="bCgv" data-bind="inst.cgv" placeholder="Laissez vide pour utiliser les CGV SunTech intégrées."></textarea></details></div>
 </div>
 <div class="step"><h2><span>4</span>Signatures</h2>
 <div class="info"><b>Votre conseiller</b> : saisi une fois sur ce téléphone, repris sur chaque bon.</div>
@@ -144,7 +147,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
 <div id="vSt" class="info"></div>
 </div>
 <div class="sheetsBar"><h2 style="font-size:22px;color:var(--navy);margin-right:auto">Le bon à imprimer</h2>
-<div class="btns"><button type="button" class="btn" id="bMailCopy">Copier l'e-mail pour le client</button><button type="button" class="btn pri big-btn" id="bPrint">Imprimer / PDF</button></div></div>
+<div class="btns"><button type="button" class="btn" id="cgvOpen2">Voir les CGV</button><button type="button" class="btn" id="bMailCopy">Copier l'e-mail pour le client</button><button type="button" class="btn pri big-btn" id="bPrint">Imprimer / PDF</button></div></div>
 <p class="hint" id="bMailSt"></p>
 <div class="sheets" id="bSheets"></div>
 </div></main>
@@ -948,11 +951,30 @@ function buildBC(){bcInit();const t=totals(),c=D.client,i=D.inst,b=D.bc,v=x=>x?e
  const sigs=`<div class="sig" style="margin-top:2mm"><div>Le client, « Lu et approuvé »<br>${b.sigC?`<img src="${b.sigC}" style="height:24mm" alt="Signature du client">`:""}</div><div>Pour ${esc(i.rs)}, ${esc(D.agent.nom)}${D.agent.num?" (n° "+esc(D.agent.num)+")":""}<br>${b.sigV?`<img src="${b.sigV}" style="height:24mm" alt="Signature du commercial">`:""}</div></div><p style="font-size:8.5pt;color:#444">Fait à ${esc(b.lieu||"……")}, le ${dt.toLocaleDateString("fr-FR")}${signed?` à ${dt.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:""}, en deux exemplaires. ${signed&&b.hash?`Empreinte numérique du bon : ${b.hash.slice(0,32)}…`:"Non signé."}</p>`;
  const pages=[asheet(b.num||"Brouillon","Bon de commande",head+lines+cond+sigs)];
  pages.push(asheet("Rétractation","Formulaire de rétractation",`<p style="font-size:9pt">À compléter et renvoyer uniquement si vous souhaitez vous rétracter de la commande, au plus tard 14 jours après la signature${signed?`, soit le ${addD(b.sigT.slice(0,10),14)}`:""}.</p><div style="border:1.5px dashed #333;padding:5mm;display:grid;gap:4mm;margin-top:3mm"><p>À l'attention de <b>${esc(i.rs)}</b>, ${esc(i.adr)}${i.mail?", "+esc(i.mail):""} :</p><p>Je vous notifie par la présente ma rétractation du contrat portant sur la vente et la pose ci-dessous :</p><p>Commande n° ${esc(b.num||"……")} du ${signed?dt.toLocaleDateString("fr-FR"):"……"}</p><p>Nom du client : ……………………………………………</p><p>Adresse du client : …………………………………………………………………………</p><p>Signature du client (uniquement en cas de notification sur papier) :</p><p style="height:20mm"></p><p>Date : ……………………</p></div><p style="font-size:9pt;margin-top:3mm">Formulaire type de rétractation (annexe à l'article R221-1 du Code de la consommation). Il peut être détaché et envoyé par courrier recommandé, ou par e-mail.</p>`));
- if(i.cgv)pages.push(asheet("CGV","Conditions générales de vente",`<div style="font-size:8.5pt;white-space:pre-wrap;columns:2;column-gap:6mm">${esc(i.cgv)}</div>`));
+ cgvSheets(i.cgv).forEach(x=>pages.push(x));
  $("bSheets").innerHTML=pages.join("")}
 $("bPrint").onclick=()=>{buildBC();printSheets($("bSheets"))};
 $("bMailCopy").onclick=()=>{const t=totals(),c=D.client;const txt=`Bonjour ${[c.pre,c.nom].join(" ").trim()},\n\nVeuillez trouver ci-joint votre bon de commande ${D.bc.num||""} pour votre installation solaire (${D.bc.lines[0]?.d.split(":")[0]||"kit solaire"}), d'un montant de ${eur(t.tot)}, ainsi que le formulaire de rétractation.\n\nVous disposez de 14 jours après la signature pour vous rétracter${D.bc.sigT?`, soit jusqu'au ${addD(D.bc.sigT.slice(0,10),14)}`:""}.\n\nNous nous occupons de la déclaration préalable en mairie, du Consuel et des démarches EDF.\n\nCordialement,\n${D.agent.nom||""}, votre conseiller${D.agent.tel?" – "+D.agent.tel:""}${D.agent.mail?" – "+D.agent.mail:""}\n${D.inst.rs}`;copy(txt);$("bMailSt").textContent="E-mail copié : collez-le dans votre messagerie et joignez le PDF du bon."+(c.mail?` Adresse du client : ${c.mail}.`:"")};
 
+/* ---------- CGV intégrées ---------- */
+const CGV_HTML=/*CGV_HTML*/"";
+function cgvHTML(print){const i=D.inst,e=x=>esc(x);let h=CGV_HTML;const rep=(a,b)=>{if(b)h=h.split(a).join(b)};
+ rep("[adresse complète], 973[..] Cayenne, Guyane",i.adr&&e(i.adr));rep("[adresse complète], 973[..] Cayenne",i.adr&&e(i.adr));
+ rep("RCS Cayenne [numéro]",i.rcs&&("RCS "+e(i.rcs.replace(/^RCS\s*/i,""))));rep("SIRET [numéro]",i.sir&&("SIRET "+e(i.sir)));
+ if(i.tel)rep("Téléphone : [numéro]","Téléphone : "+e(i.tel));
+ if(i.assur||i.police)rep("décennale : [assureur], contrat n° [numéro]",`décennale : ${e(i.assur||"[assureur]")}, contrat n° ${e(i.police||"[numéro]")}`);
+ rep("[nom du médiateur], [adresse postale], [site internet]",i.med&&e(i.med));
+ if(i.mail){rep("[adresse e-mail]",e(i.mail));rep("E-mail : [adresse]","E-mail : "+e(i.mail));rep("par e-mail à [adresse]","par e-mail à "+e(i.mail))}
+ if(i.rs&&i.rs!=="SunTech Energy SAS")h=h.split("SunTech Energy SAS").join(e(i.rs));
+ return h.replace(/\[([^\]]{1,120})\]/g,print?'<span style="background:#ffe9a8">[$1]</span>':'<mark>[$1]</mark>')}
+document.body.insertAdjacentHTML("beforeend",`<dialog id="cgvDlg" aria-labelledby="cgvT" style="width:min(820px,calc(100% - 12px))"><div class="hhead"><h2 id="cgvT">Conditions générales de vente</h2><button type="button" class="btn sm" id="cgvX">Fermer</button></div><div id="cgvBody" class="cgv" style="padding:14px 18px;max-height:70vh;overflow:auto;font-size:15px;line-height:1.5"></div><div class="btns" style="padding:0 18px 14px"><button type="button" class="btn pri" id="cgvPrint">Imprimer les CGV</button></div></dialog>`);
+function cgvSheets(custom){if(custom)return[asheet("CGV","Conditions générales de vente",`<div style="font-size:8.5pt;white-space:pre-wrap;columns:2;column-gap:6mm">${esc(custom)}</div>`)];
+ const parts=cgvHTML(true).split("<h3>").filter(Boolean).map(x=>"<h3>"+x),pg=[];let cur="",n=0;const len=x=>x.replace(/<[^>]+>/g,"").length;
+ for(const p of parts){if(n&&n+len(p)>6200){pg.push(cur);cur="";n=0}cur+=p;n+=len(p)}if(cur)pg.push(cur);
+ return pg.map((h,k)=>asheet("CGV "+(k+1)+"/"+pg.length,"Conditions générales de vente",`<div class="cgv" style="font-size:7.6pt;line-height:1.28;columns:2;column-gap:6mm">${h}</div>`))}
+const cgvShow=()=>{$("cgvBody").innerHTML=D.inst.cgv?`<div style="white-space:pre-wrap">${esc(D.inst.cgv)}</div>`:cgvHTML(false);$("cgvDlg").showModal()};
+$("cgvOpen").onclick=cgvShow;$("cgvOpen2").onclick=cgvShow;$("cgvX").onclick=()=>$("cgvDlg").close();
+$("cgvPrint").onclick=()=>{$("cgvDlg").close();const tmp=document.createElement("div");tmp.innerHTML=cgvSheets(D.inst.cgv).join("");printSheets(tmp)};
 /* ---------- première visite ---------- */
 const DOCS=[["id","Pièce d'identité du client",1],["prop","Taxe foncière ou titre de propriété",1],["edf","Facture EDF récente (n° PDL visible)",1],["cpt","Compteur EDF",1],["tab","Tableau électrique intérieur",1],["rib","RIB (si financement ou prélèvement)",0],["autre","Accord propriétaire / copropriété",0]];
 function go(hash,id){location.hash=hash;setTimeout(()=>{const el=$(id);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});(el.matches("input,select,textarea,button")?el:el.querySelector("input,select,textarea,button"))?.focus({preventScroll:true})}},250)}

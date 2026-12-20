@@ -1,6 +1,7 @@
 import re,sys
 s=open('/mnt/project-files/simulateur/index.html',encoding='utf-8').read()
-mod=open('dossier.html',encoding='utf-8').read()
+import json,cgv2html
+mod=open('dossier.html',encoding='utf-8').read().replace('/*CGV_HTML*/""',json.dumps(cgv2html.build(),ensure_ascii=False).replace('</','<\\/'))
 mod=open('crm.html',encoding='utf-8').read()+'\n'+mod+'\n'+open('pres.html',encoding='utf-8').read()
 a='const bi=sims.indexOf(best),ri=sims.indexOf(r);'
 assert a in s
